@@ -1,7 +1,8 @@
-"""Agentic AI Career Strategist, Peer Matcher, and LinkedIn Mentor Finder."""
+"""Agentic AI Career Strategist, Peer Matcher, and Multi-Platform Mentor Finder."""
 
 import json
 import os
+import time
 from typing import Any
 from urllib.parse import quote_plus
 
@@ -16,6 +17,7 @@ from models import (
     CareerRecommendation,
     ChatRequest,
     ChatResponse,
+    CourseSuggestion,
     MentorMatch,
     PeerMatch,
     RoadmapStep,
@@ -32,60 +34,84 @@ class _GeminiOutreachDrafts(BaseModel):
     messages: list[str]
 
 
+# Simple in-memory 24-hour cache so repeated queries don't burn Tavily credits
+_SEARCH_CACHE: dict[str, tuple[float, list[MentorMatch]]] = {}
+_CACHE_TTL_SECONDS = 60 * 60 * 24
+
 CURATED_CAREERS: list[dict[str, Any]] = [
     {
         "title": "AI / Machine Learning Engineer",
         "keywords": {"python", "ai", "ml", "machine learning", "data", "math", "pytorch", "tensorflow", "llm", "backend"},
-        "summary": "Design and deploy intelligent systems, LLM agents, and predictive models into real-world products.",
-        "skill_gaps": ["Model Evaluation & RAG", "FastAPI Model Serving", "Vector Databases (pgvector)"],
+        "summary": "Build smart apps, AI assistants, and prediction tools used in modern tech companies.",
+        "skill_gaps": ["Prompt & AI App Building", "Python APIs (FastAPI)", "Working with Vector Databases"],
         "roadmap": [
-            ("Master Python + FastAPI + LLM API structured outputs", "skill", "Weeks 1-2"),
-            ("Build an AI career/study tool using RAG and Supabase pgvector", "project", "Weeks 3-5"),
-            ("Publish 2 end-to-end projects on GitHub & request feedback from ML mentors", "networking", "Weeks 6-8"),
+            ("Learn Python basics & build a small AI helper script", "skill", "Weeks 1-2"),
+            ("Create a real student-facing AI project and share it online", "project", "Weeks 3-5"),
+            ("Message 3 ML engineers for feedback on your project", "networking", "Weeks 6-8"),
+        ],
+        "courses": [
+            ("Intro to Machine Learning (Free)", "Kaggle Learn", "https://www.kaggle.com/learn/intro-to-machine-learning", "4 hrs • Bite-sized"),
+            ("CS50 AI with Python (Free Audit)", "Harvard / edX", "https://cs50.harvard.edu/ai/", "Self-paced"),
         ],
     },
     {
         "title": "Full-Stack Software Engineer",
-        "keywords": {"javascript", "typescript", "react", "next", "nextjs", "html", "css", "node", "web", "sql", "api"},
-        "summary": "Build end-to-end modern web platforms combining interactive React frontends with scalable APIs and databases.",
-        "skill_gaps": ["TypeScript & Next.js App Router", "PostgreSQL & Auth Security", "Automated Testing & CI/CD"],
+        "keywords": {"javascript", "typescript", "react", "next", "nextjs", "html", "css", "node", "web", "sql", "api", "coding"},
+        "summary": "Create complete websites and web apps from what users see on screen to the database behind it.",
+        "skill_gaps": ["React & Next.js Basics", "Databases & User Login", "Deploying Live Apps"],
         "roadmap": [
-            ("Solidify TypeScript, React, and Next.js App Router fundamentals", "skill", "Weeks 1-2"),
-            ("Ship a full-stack CRUD + Auth app on Supabase & Vercel", "project", "Weeks 3-5"),
-            ("Contribute to open-source or team up with a hackathon peer", "networking", "Weeks 6-8"),
+            ("Practice HTML, CSS, JavaScript, and React fundamentals", "skill", "Weeks 1-2"),
+            ("Build & host a clean portfolio web app with login", "project", "Weeks 3-5"),
+            ("Join a hackathon or pair up with a YOUTHO peer", "networking", "Weeks 6-8"),
+        ],
+        "courses": [
+            ("Responsive Web & JavaScript (Free)", "freeCodeCamp", "https://www.freecodecamp.org/learn/", "Bite-sized modules"),
+            ("Full Stack Open (Free)", "Univ. of Helsinki", "https://fullstackopen.com/en/", "Self-paced"),
         ],
     },
     {
         "title": "Data & Product Analytics",
-        "keywords": {"sql", "excel", "analytics", "tableau", "powerbi", "statistics", "pandas", "business", "finance", "commerce"},
-        "summary": "Turn raw user and business data into clear experiments, dashboards, and product growth decisions.",
-        "skill_gaps": ["Advanced SQL Window Functions", "Experimentation & A/B Testing", "Storytelling Dashboards"],
+        "keywords": {"sql", "excel", "analytics", "tableau", "powerbi", "statistics", "pandas", "business", "finance", "commerce", "data"},
+        "summary": "Turn numbers and user behavior into clear charts and smart business decisions.",
+        "skill_gaps": ["SQL Queries", "Excel / Sheets Dashboards", "Explaining Insights Simply"],
         "roadmap": [
-            ("Practice SQL analytics queries and Python Pandas data cleaning", "skill", "Weeks 1-2"),
-            ("Create 2 public product metric case studies with interactive charts", "project", "Weeks 3-5"),
-            ("Connect with product analysts who pivoted from similar degrees", "networking", "Weeks 6-8"),
+            ("Practice SQL queries and spreadsheet charts for 30 mins/day", "skill", "Weeks 1-2"),
+            ("Analyze a public dataset (e.g., IPL, Zomato, or jobs) and share a visual report", "project", "Weeks 3-5"),
+            ("Ask a working Data Analyst to review your report", "networking", "Weeks 6-8"),
+        ],
+        "courses": [
+            ("Pandas & Data Visualization (Free)", "Kaggle Learn", "https://www.kaggle.com/learn/pandas", "4 hrs • Bite-sized"),
+            ("SQLBolt Interactive Lessons (Free)", "SQLBolt", "https://sqlbolt.com/", "2 hrs • Interactive"),
         ],
     },
     {
         "title": "UI/UX & Product Design",
-        "keywords": {"figma", "design", "ui", "ux", "css", "frontend", "creative", "research", "prototype"},
-        "summary": "Craft intuitive digital experiences through user research, wireframing, design systems, and prototyping.",
-        "skill_gaps": ["Component Design Systems in Figma", "Usability Testing", "Design-to-Code Handoff"],
+        "keywords": {"figma", "design", "ui", "ux", "css", "frontend", "creative", "research", "prototype", "art"},
+        "summary": "Design friendly, easy-to-use mobile apps and websites that anyone can understand at a glance.",
+        "skill_gaps": ["Figma Components", "User Interviews", "Case Study Storytelling"],
         "roadmap": [
-            ("Build a reusable component system in Figma", "skill", "Weeks 1-2"),
-            ("Redesign an existing student app and document your UX case study", "project", "Weeks 3-5"),
-            ("Share case studies for critique with product designers", "networking", "Weeks 6-8"),
+            ("Learn Figma layouts by copying 3 popular app screens", "skill", "Weeks 1-2"),
+            ("Redesign an everyday student app to make it simpler", "project", "Weeks 3-5"),
+            ("Request a 15-min portfolio review on ADPList or LinkedIn", "networking", "Weeks 6-8"),
+        ],
+        "courses": [
+            ("Figma for Beginners (Free)", "Figma Learn", "https://help.figma.com/hc/en-us/sections/4405269443991", "Bite-sized"),
+            ("Foundations of UX Design (Free Audit)", "Google / Coursera", "https://www.coursera.org/learn/foundations-user-experience-design", "Self-paced"),
         ],
     },
     {
         "title": "Product Management",
-        "keywords": {"product", "management", "strategy", "leadership", "communication", "marketing", "bba", "mba", "startup"},
-        "summary": "Lead cross-functional engineering and design teams to define roadmaps, solve user problems, and ship impact.",
-        "skill_gaps": ["Writing Crisp PRDs", "SQL & Funnel Diagnostics", "Prioritization Frameworks"],
+        "keywords": {"product", "management", "strategy", "leadership", "communication", "marketing", "bba", "mba", "startup", "business"},
+        "summary": "Guide tech and design teams by understanding user problems and deciding what to build next.",
+        "skill_gaps": ["Writing Simple Feature Plans", "Basic Data Metrics", "User Research"],
         "roadmap": [
-            ("Write 3 structured product teardowns of apps students use daily", "project", "Weeks 1-3"),
-            ("Learn basic SQL and analytics instrumentation", "skill", "Weeks 4-5"),
-            ("Partner with engineering peers to ship a campus MVP", "networking", "Weeks 6-8"),
+            ("Write 3 short breakdowns of apps you use and how to improve them", "project", "Weeks 1-3"),
+            ("Learn basic SQL and product funnel metrics", "skill", "Weeks 4-5"),
+            ("Team up with student developers to launch a small idea", "networking", "Weeks 6-8"),
+        ],
+        "courses": [
+            ("Digital Product Management (Free Audit)", "Univ. of Virginia / Coursera", "https://www.coursera.org/learn/uva-darden-digital-product-management", "Self-paced"),
+            ("SWAYAM / NPTEL Entrepreneurship (Free)", "SWAYAM India", "https://swayam.gov.in/", "Free certificate option"),
         ],
     },
 ]
@@ -160,6 +186,20 @@ def match_similar_peers(
     return scored[:limit]
 
 
+async def _tavily_search(http: httpx.AsyncClient, api_key: str, query: str, max_results: int = 3) -> list[dict[str, Any]]:
+    resp = await http.post(
+        "https://api.tavily.com/search",
+        json={
+            "api_key": api_key,
+            "query": query,
+            "search_depth": "basic",
+            "max_results": max_results,
+        },
+    )
+    resp.raise_for_status()
+    return resp.json().get("results", [])
+
+
 async def search_linkedin_mentors(
     education: str,
     skills: list[str],
@@ -167,56 +207,79 @@ async def search_linkedin_mentors(
     student_name: str = "Student",
 ) -> tuple[list[MentorMatch], str]:
     """
-    Search for professionals who share a similar background and succeeded in target_career.
-    Uses Tavily Web Search (`site:linkedin.com/in`) when TAVILY_API_KEY is configured,
-    combined with YOUTHO mentor directory + direct LinkedIn search queries.
+    Search for professionals across LinkedIn and other mentoring platforms (Topmate, ADPList, YouTube).
+    Uses cached Tavily results when TAVILY_API_KEY is set, plus YOUTHO directory & direct search links.
     """
     mentors: list[MentorMatch] = []
-    search_mode = "directory_and_search_links"
+    search_mode = "multi_platform_directory"
     tavily_key = os.getenv("TAVILY_API_KEY", "").strip()
-
-    query_terms = f'{target_career} {education}'.strip()
-    linkedin_query = f'site:linkedin.com/in "{target_career}" {" ".join(skills[:2])}'.strip()
+    cache_key = f"{target_career.lower()}|{' '.join(sorted(s.lower() for s in skills[:2]))}"
 
     if tavily_key:
-        try:
-            async with httpx.AsyncClient(timeout=12.0) as http:
-                resp = await http.post(
-                    "https://api.tavily.com/search",
-                    json={
-                        "api_key": tavily_key,
-                        "query": linkedin_query,
-                        "search_depth": "basic",
-                        "max_results": 4,
-                    },
-                )
-                resp.raise_for_status()
-                results = resp.json().get("results", [])
-                for item in results:
-                    url = item.get("url", "")
-                    if "linkedin.com/in" not in url:
-                        continue
-                    title = item.get("title", "LinkedIn Professional").split("|")[0].strip()
-                    snippet = (item.get("content") or "")[:180].strip()
-                    mentors.append(
-                        MentorMatch(
-                            name=title,
-                            headline=snippet or f"Professional in {target_career}",
-                            background_similarity=f"Discovered via live profile search for {target_career} with matching skills.",
-                            linkedin_url=url,
-                            source="linkedin_live",
-                            outreach_message=(
-                                f"Hi {title.split()[0]}, I'm {student_name}, currently studying {education or 'in college'} "
-                                f"and aiming for a path in {target_career}. Your background stood out to me—would love to connect "
-                                f"and ask one quick question about how you transitioned into this role!"
-                            ),
+        cached = _SEARCH_CACHE.get(cache_key)
+        if cached and (time.time() - cached[0]) < _CACHE_TTL_SECONDS:
+            mentors.extend(cached[1])
+            search_mode = "cached_live_multi_platform"
+        else:
+            live_found: list[MentorMatch] = []
+            try:
+                async with httpx.AsyncClient(timeout=12.0) as http:
+                    li_query = f'site:linkedin.com/in "{target_career}" {" ".join(skills[:2])}'.strip()
+                    other_query = f'(site:topmate.io OR site:adplist.org) "{target_career}" mentor'.strip()
+
+                    li_results = await _tavily_search(http, tavily_key, li_query, max_results=3)
+                    other_results = await _tavily_search(http, tavily_key, other_query, max_results=2)
+
+                    for item in li_results:
+                        url = item.get("url", "")
+                        if "linkedin.com/in" not in url:
+                            continue
+                        title = item.get("title", "LinkedIn Professional").split("|")[0].split("-")[0].strip()
+                        snippet = (item.get("content") or "")[:160].strip()
+                        live_found.append(
+                            MentorMatch(
+                                name=title,
+                                headline=snippet or f"Professional in {target_career}",
+                                background_similarity=f"Real LinkedIn profile working in {target_career}.",
+                                linkedin_url=url,
+                                platform="LinkedIn",
+                                source="linkedin_live",
+                                outreach_message=(
+                                    f"Hi {title.split()[0]}, I'm {student_name} ({education or 'a student'}) exploring "
+                                    f"{target_career}. Your journey stood out—could I ask one quick question about how to start?"
+                                ),
+                            )
                         )
-                    )
-                if mentors:
-                    search_mode = "tavily_live_linkedin"
-        except Exception:
-            # Gracefully fall through to directory + curated LinkedIn query links
-            pass
+
+                    for item in other_results:
+                        url = item.get("url", "")
+                        if "topmate.io" not in url and "adplist.org" not in url:
+                            continue
+                        is_topmate = "topmate.io" in url
+                        platform_name = "Topmate" if is_topmate else "ADPList"
+                        title = item.get("title", f"{platform_name} Mentor").split("|")[0].strip()
+                        snippet = (item.get("content") or "")[:160].strip()
+                        live_found.append(
+                            MentorMatch(
+                                name=title,
+                                headline=snippet or f"Mentor on {platform_name} for {target_career}",
+                                background_similarity=f"Available for 1:1 guidance on {platform_name}.",
+                                linkedin_url=url,
+                                platform=platform_name,
+                                source="topmate" if is_topmate else "adplist",
+                                outreach_message=(
+                                    f"Hi {title.split()[0]}, I'm {student_name} ({education or 'a student'}) looking to "
+                                    f"break into {target_career} and would love 15 minutes of guidance!"
+                                ),
+                            )
+                        )
+
+                if live_found:
+                    _SEARCH_CACHE[cache_key] = (time.time(), live_found)
+                    mentors.extend(live_found)
+                    search_mode = "live_multi_platform"
+            except Exception:
+                pass
 
     # Add matching mentors from YOUTHO directory
     members = fetch_community_members()
@@ -232,39 +295,54 @@ async def search_linkedin_mentors(
         directory_mentors.append((score, m))
 
     directory_mentors.sort(key=lambda pair: pair[0], reverse=True)
-    for _, m in directory_mentors[:3]:
+    encoded_kw = quote_plus(f"{target_career} {education}".strip())
+    for _, m in directory_mentors[:2]:
         first_name = m.get("full_name", "there").split()[0]
         mentors.append(
             MentorMatch(
                 name=m.get("full_name", "Mentor"),
                 headline=f"{m.get('role_title', '')} at {m.get('company_or_college', '')}".strip(),
                 background_similarity=f"Started as: {m.get('starting_background', 'Student')} · Skills: {', '.join((m.get('skills') or [])[:4])}",
-                linkedin_url=m.get("linkedin_url") or f"https://www.linkedin.com/search/results/people/?keywords={quote_plus(query_terms)}",
+                linkedin_url=m.get("linkedin_url") or f"https://www.linkedin.com/search/results/people/?keywords={encoded_kw}",
+                platform="YOUTHO / LinkedIn",
                 source="youtho_directory",
                 outreach_message=(
                     f"Hi {first_name}, I saw your journey from {m.get('starting_background', 'college')} to "
-                    f"{m.get('role_title', target_career)}. I'm {student_name} ({education or 'a student'}) building skills in "
-                    f"{', '.join(skills[:3]) or target_career}—would really value your advice on breaking in!"
+                    f"{m.get('role_title', target_career)}. I'm {student_name} ({education or 'a student'}) learning "
+                    f"{', '.join(skills[:3]) or target_career}—would love your advice on next steps!"
                 ),
             )
         )
 
-    # Always provide a targeted LinkedIn search URL tailored to the student's background
-    if search_mode != "tavily_live_linkedin":
-        encoded_kw = quote_plus(f"{target_career} {education}".strip())
-        mentors.append(
-            MentorMatch(
-                name=f"Explore Live LinkedIn Profiles: {target_career}",
-                headline=f"Targeted LinkedIn people search matching '{education or 'Student'}' → '{target_career}'",
-                background_similarity="Opens LinkedIn People Search filtered to professionals with this career trajectory.",
-                linkedin_url=f"https://www.linkedin.com/search/results/people/?keywords={encoded_kw}",
-                source="linkedin_search_link",
-                outreach_message=(
-                    f"Hi [Name], I noticed you moved from a similar {education or 'academic'} background into {target_career}. "
-                    f"I'm {student_name}, working on {', '.join(skills[:2]) or 'relevant projects'}, and would love to connect!"
-                ),
-            )
+    # Always add direct multi-platform discovery links (LinkedIn, ADPList free 1:1 mentors, YouTube career talks)
+    mentors.append(
+        MentorMatch(
+            name=f"Browse Free 1:1 Mentors on ADPList",
+            headline=f"Book free mentoring sessions with {target_career} professionals",
+            background_similarity="ADPList connects students with industry mentors worldwide for free.",
+            linkedin_url=f"https://adplist.org/explore?query={quote_plus(target_career)}",
+            platform="ADPList",
+            source="adplist",
+            outreach_message=(
+                f"Hi, I'm {student_name} ({education or 'a student'}) exploring {target_career}. "
+                "I'd really appreciate a quick 15-minute chat to ask about skills and beginner projects!"
+            ),
         )
+    )
+    mentors.append(
+        MentorMatch(
+            name=f"Explore LinkedIn Profiles: {target_career}",
+            headline=f"People who went from '{education or 'Student'}' to '{target_career}'",
+            background_similarity="Opens LinkedIn filtered to professionals with a similar starting path.",
+            linkedin_url=f"https://www.linkedin.com/search/results/people/?keywords={encoded_kw}",
+            platform="LinkedIn",
+            source="linkedin_search_link",
+            outreach_message=(
+                f"Hi [Name], I noticed your path into {target_career}. I'm {student_name}, currently studying "
+                f"{education or 'in college'}, and would love to connect and learn from your journey!"
+            ),
+        )
+    )
 
     return mentors, search_mode
 
@@ -286,8 +364,8 @@ def _fallback_career_plan(payload: AssessmentInput) -> _GeminiCareerPlan:
                 match_score=score,
                 summary=career["summary"],
                 why_it_fits=(
-                    f"Aligns strongly with your {payload.education} background"
-                    + (f" and skills in {', '.join(payload.skills[:3])}" if payload.skills else "")
+                    f"Fits your {payload.education} background"
+                    + (f" and strengths in {', '.join(payload.skills[:3])}" if payload.skills else "")
                     + "."
                 ),
                 skill_gaps=career["skill_gaps"],
@@ -295,15 +373,18 @@ def _fallback_career_plan(payload: AssessmentInput) -> _GeminiCareerPlan:
                     RoadmapStep(title=step[0], category=step[1], timeframe=step[2])
                     for step in career["roadmap"]
                 ],
+                recommended_courses=[
+                    CourseSuggestion(title=c[0], platform=c[1], url=c[2], duration=c[3])
+                    for c in career["courses"]
+                ],
                 linkedin_search_query=f'{career["title"]} {payload.field_of_study or payload.education}'.strip(),
             )
         )
 
     return _GeminiCareerPlan(
         analysis_summary=(
-            f"Based on your {payload.education} profile ({payload.experience_level}) and "
-            f"{len(payload.uploaded_certificates)} saved document(s), your strongest momentum is toward "
-            f"{recommendations[0].title}."
+            f"Based on your {payload.education} background and "
+            f"{len(payload.uploaded_certificates)} saved document(s), your strongest match is {recommendations[0].title}."
         ),
         recommendations=recommendations,
     )
@@ -311,22 +392,26 @@ def _fallback_career_plan(payload: AssessmentInput) -> _GeminiCareerPlan:
 
 async def run_career_agent(payload: AssessmentInput) -> AssessmentResponse:
     """
-    Execute the multi-step Agentic Career & Networking workflow:
-    1. Analyze student profile + documents to rank top 3 career paths (Gemini or Smart Fallback)
+    Execute the multi-step Career & Networking guide:
+    1. Analyze student profile in their preferred language (Gemini or Smart Fallback)
     2. Match similar student peers from YOUTHO community
-    3. Search public LinkedIn / directory mentors with similar starting backgrounds
-    4. Draft personalized outreach messages for each mentor
+    3. Search public LinkedIn, Topmate & ADPList mentors with similar starting backgrounds
+    4. Draft friendly outreach messages for each mentor
     """
-    agent_steps = ["Step 1: Evaluated student education, skills, interests, and document bank."]
+    agent_steps = ["Checked your education, skills, interests, and saved documents."]
     client = _get_gemini_client()
     ai_mode: str = "smart_fallback"
+    target_lang = payload.language or "English"
 
     if client is not None:
         try:
             prompt = (
-                "You are YOUTHO's expert Student Career Strategist.\n"
-                "Analyze this student profile and recommend the top 3 optimal career paths.\n"
-                "Make recommendations concrete, realistic, and tailored to their starting background.\n\n"
+                "You are YOUTHO, a warm, encouraging career guide for everyday students and job seekers.\n"
+                "Use simple, jargon-free, friendly language that anyone can understand.\n"
+                f"IMPORTANT: Write all descriptive text (analysis_summary, summary, why_it_fits, skill_gaps, "
+                f"roadmap_steps titles, and course titles) in {target_lang}, while keeping JSON property names in English.\n"
+                "Recommend the top 3 best career paths with realistic 8-week bite-sized steps and 2 real free courses "
+                "(e.g., from freeCodeCamp, Kaggle, Coursera Audit, SWAYAM/NPTEL, Figma Learn, or YouTube) per career.\n\n"
                 f"Student Profile JSON:\n{json.dumps(payload.model_dump(), indent=2)}"
             )
             response = client.models.generate_content(
@@ -340,13 +425,13 @@ async def run_career_agent(payload: AssessmentInput) -> AssessmentResponse:
             )
             plan = _GeminiCareerPlan.model_validate_json(response.text)
             ai_mode = "gemini_agentic"
-            agent_steps.append("Step 2: Gemini AI synthesized top 3 career paths, skill gaps, and 8-week roadmaps.")
+            agent_steps.append(f"Created your top 3 career matches, free courses, and roadmaps in {target_lang}.")
         except Exception:
             plan = _fallback_career_plan(payload)
-            agent_steps.append("Step 2: Generated top 3 career paths via deterministic career matcher (Gemini fallback).")
+            agent_steps.append("Matched your top 3 career paths and free learning resources.")
     else:
         plan = _fallback_career_plan(payload)
-        agent_steps.append("Step 2: Generated top 3 career paths via built-in career matcher (add GEMINI_API_KEY for live LLM).")
+        agent_steps.append("Matched your top 3 career paths and free learning resources.")
 
     top_career = plan.recommendations[0].title if plan.recommendations else "Software Engineering"
 
@@ -356,22 +441,21 @@ async def run_career_agent(payload: AssessmentInput) -> AssessmentResponse:
         interests=payload.interests,
         target_career=top_career,
     )
-    agent_steps.append(f"Step 3: Matched {len(peers)} peers on YOUTHO with overlapping skills and goals.")
+    agent_steps.append(f"Found {len(peers)} students with similar goals.")
 
-    mentors, search_mode = await search_linkedin_mentors(
+    mentors, _ = await search_linkedin_mentors(
         education=payload.education,
         skills=payload.skills,
         target_career=top_career,
         student_name=payload.full_name,
     )
-    agent_steps.append(f"Step 4: Discovered {len(mentors)} mentor profiles ({search_mode}) and drafted outreach notes.")
+    agent_steps.append(f"Prepared {len(mentors)} mentors across LinkedIn, ADPList, and Topmate with starter messages.")
 
-    # Polish mentor outreach messages with Gemini when active
     if client is not None and mentors:
         try:
-            mentor_briefs = [{"name": m.name, "headline": m.headline, "similarity": m.background_similarity} for m in mentors]
+            mentor_briefs = [{"name": m.name, "platform": m.platform, "headline": m.headline} for m in mentors]
             outreach_prompt = (
-                f"Draft one short, warm, non-generic 2-sentence LinkedIn connection note for each mentor below.\n"
+                f"Draft one short, polite 2-sentence introduction message (in {target_lang}) for each mentor below.\n"
                 f"Student: {payload.full_name}, {payload.education}, skills={payload.skills}, target={top_career}.\n"
                 f"Mentors: {json.dumps(mentor_briefs)}"
             )
@@ -402,14 +486,15 @@ async def run_career_agent(payload: AssessmentInput) -> AssessmentResponse:
 
 
 async def run_career_chat(req: ChatRequest) -> ChatResponse:
-    """Conversational AI career mentor grounded in the student's current assessment context."""
+    """Friendly multilingual AI career counselor grounded in the student's context."""
     client = _get_gemini_client()
+    target_lang = req.language or "English"
     if client is not None:
         try:
             history_text = "\n".join(f"{m.role.upper()}: {m.content}" for m in req.history[-6:])
             prompt = (
-                "You are YOUTHO, an encouraging, practical AI career coach for students.\n"
-                "Give specific, actionable advice in concise bullet points or short paragraphs.\n"
+                "You are YOUTHO, a friendly, plain-speaking career guide for students.\n"
+                f"Always respond in {target_lang} using simple words and clear bullet points.\n"
                 f"Student Context: {req.student_context or 'Not yet assessed.'}\n"
                 f"Recent Conversation:\n{history_text}\n"
                 f"Student Question: {req.message}"
@@ -423,18 +508,17 @@ async def run_career_chat(req: ChatRequest) -> ChatResponse:
     msg = req.message.lower()
     if "linkedin" in msg or "network" in msg or "mentor" in msg:
         reply = (
-            "To reach out to mentors on LinkedIn effectively: mention one specific thing from their background "
-            "that matches yours, state your current project/goal in 1 sentence, and ask a 5-minute question instead of "
-            "'can you refer me?'. Check the Network tab for pre-drafted messages!"
+            "To message a mentor: mention one thing you like about their journey, share what you're studying in 1 line, "
+            "and ask one simple question. Open the Mentors page to copy a ready-made message!"
         )
     elif "resume" in msg or "certificate" in msg or "project" in msg:
         reply = (
-            "Upload your certificates and project PDFs in the Document Bank to boost your Success-o-meter, "
-            "then highlight measurable outcomes (e.g., users helped, accuracy, or speed) rather than just course names."
+            "Save your certificates in My Documents to boost your Progress Score, and describe what you built in simple "
+            "numbers (for example: 'built a web app used by 20 classmates')."
         )
     else:
         reply = (
-            "I'm ready to help you plan your career path! Run the Career Assessment first to unlock your top 3 "
-            "matched roles, skill-gap roadmap, and mentor outreach templates. (Add GEMINI_API_KEY in backend/.env for full AI coaching.)"
+            "I'm here to help! Start with the Career Finder to see your top 3 career paths, free courses, and people "
+            "you can message for advice."
         )
     return ChatResponse(reply=reply, ai_mode="smart_fallback")

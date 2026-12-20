@@ -90,7 +90,6 @@ export default function DocumentsPage() {
         }
       }
 
-      // Local preview fallback when Supabase is not signed in / configured
       const localDoc: DocumentItem = {
         id: `${Date.now()}`,
         title: docTitle,
@@ -136,11 +135,13 @@ export default function DocumentsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-white md:text-3xl">
-          <FileText className="h-7 w-7 text-emerald-400" />
+        <h1 className="flex items-center gap-2.5 text-2xl font-bold text-slate-900 md:text-3xl">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-lime-100 text-lime-800">
+            <FileText className="h-6 w-6" />
+          </span>
           Personal Document Bank
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1.5 text-sm text-slate-600">
           Store certificates, resumes, transcripts, and project PDFs. Each document strengthens your AI assessment and
           adds +10 points to your Success-o-meter.
         </p>
@@ -148,24 +149,24 @@ export default function DocumentsPage() {
 
       <form
         onSubmit={handleUpload}
-        className="grid gap-4 rounded-2xl border border-slate-800 bg-[#101714] p-6 md:grid-cols-3"
+        className="grid gap-4 rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm md:grid-cols-3"
       >
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-300">Document Title</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-700">Document Title</label>
           <input
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="e.g. AWS Cloud Practitioner Certificate"
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+            className="w-full rounded-xl border border-emerald-200 bg-emerald-50/30 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-300">Category</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-700">Category</label>
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value as DocumentItem["category"])}
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-emerald-500"
+            className="w-full rounded-xl border border-emerald-200 bg-emerald-50/30 px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
           >
             <option value="certificate">Certificate</option>
             <option value="resume">Resume / CV</option>
@@ -176,17 +177,17 @@ export default function DocumentsPage() {
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium text-slate-300">Select File (PDF, PNG, JPG)</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-700">Select File (PDF, PNG, JPG)</label>
           <input
             type="file"
             accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
             onChange={(e: ChangeEvent<HTMLInputElement>) => setFile(e.target.files?.[0] || null)}
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-300"
+            className="w-full rounded-xl border border-emerald-200 bg-emerald-50/30 px-3 py-2 text-xs text-slate-700"
           />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 md:col-span-3">
-          <span className="text-xs text-slate-400">
+          <span className="text-xs text-slate-500">
             {isSupabaseConfigured
               ? "Cloud storage: Supabase private 'documents' bucket"
               : "Preview mode: stored in browser until Supabase env vars are added"}
@@ -194,20 +195,20 @@ export default function DocumentsPage() {
           <button
             type="submit"
             disabled={uploading}
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-2.5 text-sm font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 px-5 py-2.5 text-sm font-bold text-slate-950 shadow-sm hover:from-emerald-400 hover:to-amber-300 disabled:opacity-50"
           >
             <UploadCloud className="h-4 w-4" />
             {uploading ? "Uploading..." : "Upload Document"}
           </button>
         </div>
 
-        {status && <p className="text-xs text-emerald-300 md:col-span-3">{status}</p>}
+        {status && <p className="text-xs font-medium text-emerald-700 md:col-span-3">{status}</p>}
       </form>
 
       <div className="space-y-3">
-        <h2 className="text-lg font-semibold text-white">Saved Documents ({documents.length})</h2>
+        <h2 className="text-lg font-bold text-slate-900">Saved Documents ({documents.length})</h2>
         {documents.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-slate-800 bg-[#101714] p-8 text-center text-sm text-slate-400">
+          <div className="rounded-2xl border border-dashed border-emerald-300 bg-white p-8 text-center text-sm text-slate-500">
             No documents uploaded yet. Upload your first certificate or resume above!
           </div>
         ) : (
@@ -215,14 +216,14 @@ export default function DocumentsPage() {
             {documents.map((doc) => (
               <div
                 key={doc.id}
-                className="flex items-center justify-between rounded-2xl border border-slate-800 bg-[#101714] p-4"
+                className="flex items-center justify-between rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm"
               >
                 <div>
-                  <span className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium uppercase text-emerald-300">
+                  <span className="rounded-md bg-amber-100 px-2 py-0.5 text-[11px] font-semibold uppercase text-amber-900">
                     {doc.category}
                   </span>
-                  <h3 className="mt-1.5 text-sm font-semibold text-white">{doc.title}</h3>
-                  <p className="text-xs text-slate-400">{doc.file_name}</p>
+                  <h3 className="mt-1.5 text-sm font-bold text-slate-900">{doc.title}</h3>
+                  <p className="text-xs text-slate-500">{doc.file_name}</p>
                 </div>
 
                 <div className="flex items-center gap-2">
@@ -231,7 +232,7 @@ export default function DocumentsPage() {
                       type="button"
                       onClick={() => handleOpen(doc)}
                       title="Open file"
-                      className="rounded-lg border border-slate-700 p-2 text-slate-300 hover:bg-slate-800"
+                      className="rounded-lg border border-emerald-200 p-2 text-emerald-700 hover:bg-emerald-50"
                     >
                       <Download className="h-4 w-4" />
                     </button>
@@ -240,7 +241,7 @@ export default function DocumentsPage() {
                     type="button"
                     onClick={() => handleDelete(doc)}
                     title="Delete document"
-                    className="rounded-lg border border-slate-700 p-2 text-red-400 hover:bg-red-950/40"
+                    className="rounded-lg border border-red-200 p-2 text-red-600 hover:bg-red-50"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>

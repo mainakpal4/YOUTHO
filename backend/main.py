@@ -1,9 +1,12 @@
 """Unified FastAPI backend for YOUTHO Career Assessment, Agentic AI & Networking."""
 
 import os
+import time
+from collections import defaultdict, deque
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+import httpx
 
 from agent import match_similar_peers, run_career_agent, run_career_chat, search_linkedin_mentors
 from models import (
@@ -14,23 +17,119 @@ from models import (
     NetworkQueryInput,
     NetworkResponse,
 )
+from supabase_service import get_supabase_client
 
 load_dotenv()
 
 app = FastAPI(
     title="YOUTHO AI Career & Networking API",
-    description="Agentic AI career assessment, peer similarity matching, and LinkedIn mentor discovery.",
-    version="2.0.0",
+    description="Multilingual career assessment, peer similarity matching, and multi-platform mentor discovery.",
+    version="2.1.0",
 )
 
-allowed_origin = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000")
+# Comma-separated origins supported for production + local dev
+raw_origins = os.getenv("FRONTEND_ORIGIN", "http://localhost:3000,http://127.0.0.1:3000")
+allowed_origins = [origin.strip() for origin in raw_origins.split(",") if origin.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[allowed_origin, "http://127.0.0.1:3000"],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Lightweight caches & rate limiting for multi-user protection
+_AUTH_CACHE: dict[str, tuple[float, str]] = {}
+_RATE_WINDOW_SECONDS = 3600
+_RATE_MAX_REQUESTS = int(os.getenv("RATE_LIMIT_PER_HOUR", "30"))
+_LOCAL_RATE_BUCKETS: dict[str, deque[float]] = defaultdict(deque)
+
+
+async def verify_user_if_required(authorization: str | None = Header(default=None)) -> str | None:
+    """
+    Validate Supabase Bearer JWT when REQUIRE_AUTH=true (recommended in public production).
+    Returns the user ID if authenticated, or None in open local/preview mode.
+    """
+    require_auth = os.getenv("REQUIRE_AUTH", "false").strip().lower() == "true"
+    token = ""
+    if authorization and authorization.lower().startswith("bearer "):
+        token = authorization.split(" ", 1)[1].strip()
+
+    if not token:
+        if require_auth:
+            raise HTTPException(status_code=401, detail="Please sign in first to use this feature.")
+        return None
+
+    cached = _AUTH_CACHE.get(token)
+    if cached and (time.time() - cached[0]) < 300:
+        return cached[1]
+
+    client = get_supabase_client()
+    if client is not None:
+        try:
+            user_resp = client.auth.get_user(token)
+            if user_resp and user_resp.user:
+                uid = str(user_resp.user.id)
+                _AUTH_CACHE[token] = (time.time(), uid)
+                return uid
+        except Exception:
+            if require_auth:
+                raise HTTPException(status_code=401, detail="Invalid or expired session. Please sign in again.")
+
+    if require_auth:
+        raise HTTPException(status_code=401, detail="Authentication required.")
+    return None
+
+
+async def enforce_rate_limit(
+    request: Request,
+    user_id: str | None = Depends(verify_user_if_required),
+) -> str:
+    """Rate limit by authenticated user ID or client IP using Upstash Redis (if set) or memory."""
+    forwarded = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
+    client_ip = forwarded or (request.client.host if request.client else "anonymous")
+    identifier = f"user:{user_id}" if user_id else f"ip:{client_ip}"
+
+    upstash_url = os.getenv("UPSTASH_REDIS_REST_URL", "").strip().rstrip("/")
+    upstash_token = os.getenv("UPSTASH_REDIS_REST_TOKEN", "").strip()
+
+    if upstash_url and upstash_token:
+        key = f"youtho:rl:{identifier}"
+        try:
+            async with httpx.AsyncClient(timeout=3.0) as http:
+                incr_resp = await http.post(
+                    f"{upstash_url}/incr/{key}",
+                    headers={"Authorization": f"Bearer {upstash_token}"},
+                )
+                count = int(incr_resp.json().get("result", 1))
+                if count == 1:
+                    await http.post(
+                        f"{upstash_url}/expire/{key}/{_RATE_WINDOW_SECONDS}",
+                        headers={"Authorization": f"Bearer {upstash_token}"},
+                    )
+                if count > _RATE_MAX_REQUESTS:
+                    raise HTTPException(
+                        status_code=429,
+                        detail="Hourly limit reached. Please wait a bit before trying again.",
+                    )
+                return identifier
+        except HTTPException:
+            raise
+        except Exception:
+            # Fall back cleanly to local memory limiter if Redis is temporarily unreachable
+            pass
+
+    now = time.time()
+    bucket = _LOCAL_RATE_BUCKETS[identifier]
+    while bucket and (now - bucket[0]) > _RATE_WINDOW_SECONDS:
+        bucket.popleft()
+    if len(bucket) >= _RATE_MAX_REQUESTS:
+        raise HTTPException(
+            status_code=429,
+            detail="Hourly limit reached. Please wait a bit before trying again.",
+        )
+    bucket.append(now)
+    return identifier
 
 
 @app.get("/health")
@@ -41,18 +140,25 @@ async def health_check() -> dict[str, str | bool]:
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
         "tavily_configured": bool(os.getenv("TAVILY_API_KEY", "").strip()),
         "supabase_configured": bool(os.getenv("SUPABASE_URL", "").strip() and os.getenv("SUPABASE_KEY", "").strip()),
+        "require_auth": os.getenv("REQUIRE_AUTH", "false").strip().lower() == "true",
     }
 
 
 @app.post("/api/assess", response_model=AssessmentResponse)
-async def assess_student(payload: AssessmentInput) -> AssessmentResponse:
-    """Run the multi-step agentic AI career assessment and networking discovery."""
+async def assess_student(
+    payload: AssessmentInput,
+    _actor: str = Depends(enforce_rate_limit),
+) -> AssessmentResponse:
+    """Run the multi-step career assessment and multi-platform networking discovery."""
     return await run_career_agent(payload)
 
 
 @app.post("/api/network/match", response_model=NetworkResponse)
-async def match_network(payload: NetworkQueryInput) -> NetworkResponse:
-    """Find matching YOUTHO peers and LinkedIn mentors for a target career."""
+async def match_network(
+    payload: NetworkQueryInput,
+    _actor: str = Depends(enforce_rate_limit),
+) -> NetworkResponse:
+    """Find matching YOUTHO peers and mentors across LinkedIn and other platforms."""
     peers = match_similar_peers(
         education=payload.education,
         skills=payload.skills,
@@ -69,6 +175,9 @@ async def match_network(payload: NetworkQueryInput) -> NetworkResponse:
 
 
 @app.post("/api/chat", response_model=ChatResponse)
-async def chat_coach(payload: ChatRequest) -> ChatResponse:
-    """Interactive AI career coach endpoint."""
+async def chat_coach(
+    payload: ChatRequest,
+    _actor: str = Depends(enforce_rate_limit),
+) -> ChatResponse:
+    """Interactive multilingual AI career guide endpoint."""
     return await run_career_chat(payload)

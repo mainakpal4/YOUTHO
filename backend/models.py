@@ -14,12 +14,20 @@ class AssessmentInput(BaseModel):
     work_preference: str = Field(default="Building products", description="Preferred work style")
     goals: str = Field(default="", description="Career goals or dream roles")
     uploaded_certificates: list[str] = Field(default_factory=list, description="Document titles from Document Bank")
+    language: str = Field(default="English", description="Preferred output language for recommendations")
 
 
 class RoadmapStep(BaseModel):
     title: str
     category: Literal["skill", "project", "networking", "certification"] = "skill"
     timeframe: str = "Week 1-2"
+
+
+class CourseSuggestion(BaseModel):
+    title: str
+    platform: str
+    url: str
+    duration: str = "Free • Bite-sized"
 
 
 class CareerRecommendation(BaseModel):
@@ -29,6 +37,7 @@ class CareerRecommendation(BaseModel):
     why_it_fits: str
     skill_gaps: list[str]
     roadmap_steps: list[RoadmapStep]
+    recommended_courses: list[CourseSuggestion] = Field(default_factory=list)
     linkedin_search_query: str
 
 
@@ -37,7 +46,15 @@ class MentorMatch(BaseModel):
     headline: str
     background_similarity: str
     linkedin_url: str
-    source: Literal["linkedin_live", "youtho_directory", "linkedin_search_link"]
+    platform: str = "LinkedIn"
+    source: Literal[
+        "linkedin_live",
+        "topmate",
+        "adplist",
+        "youtube",
+        "youtho_directory",
+        "linkedin_search_link",
+    ]
     outreach_message: str
 
 
@@ -69,6 +86,7 @@ class NetworkQueryInput(BaseModel):
     interests: list[str] = Field(default_factory=list)
     target_career: str
     full_name: str = "Student"
+    language: str = "English"
 
 
 class NetworkResponse(BaseModel):
@@ -86,6 +104,7 @@ class ChatRequest(BaseModel):
     message: str
     student_context: str = ""
     history: list[ChatMessage] = Field(default_factory=list)
+    language: str = "English"
 
 
 class ChatResponse(BaseModel):

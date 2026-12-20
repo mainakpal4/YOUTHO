@@ -4,6 +4,13 @@ export interface RoadmapStep {
   timeframe: string;
 }
 
+export interface CourseSuggestion {
+  title: string;
+  platform: string;
+  url: string;
+  duration: string;
+}
+
 export interface CareerRecommendation {
   title: string;
   match_score: number;
@@ -11,6 +18,7 @@ export interface CareerRecommendation {
   why_it_fits: string;
   skill_gaps: string[];
   roadmap_steps: RoadmapStep[];
+  recommended_courses?: CourseSuggestion[];
   linkedin_search_query: string;
 }
 
@@ -19,7 +27,14 @@ export interface MentorMatch {
   headline: string;
   background_similarity: string;
   linkedin_url: string;
-  source: "linkedin_live" | "youtho_directory" | "linkedin_search_link";
+  platform?: string;
+  source:
+    | "linkedin_live"
+    | "topmate"
+    | "adplist"
+    | "youtube"
+    | "youtho_directory"
+    | "linkedin_search_link";
   outreach_message: string;
 }
 
@@ -46,6 +61,7 @@ export interface AssessmentInput {
   work_preference: string;
   goals: string;
   uploaded_certificates: string[];
+  language?: string;
 }
 
 export interface AssessmentResponse {

@@ -1,97 +1,142 @@
-import Link from "next/link";
-import { ArrowRight, Bot, Compass, FileText, TrendingUp, Users } from "lucide-react";
+"use client";
 
-const FEATURES = [
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, Compass, FileText, Sparkles, TrendingUp, Users } from "lucide-react";
+import { useLanguage } from "@/lib/language";
+
+const SIMPLE_STEPS = [
   {
-    icon: Compass,
-    title: "AI Career Assessment",
-    description:
-      "Enter your education, skills, and goals. Our Agentic AI evaluates your strengths and ranks your top 3 optimal career paths with skill-gap roadmaps.",
+    step: "Step 1",
+    title: "Tell us about yourself",
+    description: "Pick your education, interests, and skills with easy tap-to-select buttons—takes 1 minute.",
     href: "/assessment",
-    cta: "Start Assessment",
+    cta: "Start Career Finder",
+    badge: "bg-emerald-100 text-emerald-800",
+    icon: Compass,
   },
   {
-    icon: Users,
-    title: "Similar Peers & LinkedIn Mentors",
-    description:
-      "Connect with students on a similar journey and discover professionals on LinkedIn who started from your background—complete with tailored outreach drafts.",
-    href: "/network",
-    cta: "Explore Network",
+    step: "Step 2",
+    title: "See your best career matches",
+    description: "Get your top 3 career paths, free bite-sized courses, and a simple week-by-week plan.",
+    href: "/assessment",
+    cta: "View Sample Plan",
+    badge: "bg-amber-100 text-amber-900",
+    icon: Sparkles,
   },
+  {
+    step: "Step 3",
+    title: "Connect with real mentors & peers",
+    description:
+      "Find professionals on LinkedIn, ADPList, and Topmate who started like you—plus ready-to-send intro messages.",
+    href: "/network",
+    cta: "Find Mentors & Peers",
+    badge: "bg-lime-100 text-lime-900",
+    icon: Users,
+  },
+];
+
+const QUICK_TOOLS = [
   {
     icon: FileText,
-    title: "Personal Document Bank",
-    description:
-      "Store certificates, resumes, and project proofs securely in Supabase Storage while boosting your Success-o-meter.",
+    title: "Save Certificates & Resume",
+    description: "Keep all your certificates, marksheets, and resumes safely in one personal folder.",
     href: "/documents",
-    cta: "Open Document Bank",
+    cta: "Open My Documents",
   },
   {
     icon: TrendingUp,
-    title: "Progress & Success-o-meter",
-    description:
-      "Track your personalized 8-week learning roadmap, completed skills, and mentorship milestones in one dashboard.",
+    title: "Track Your Progress Score",
+    description: "Check off weekly learning tasks and watch your readiness score grow.",
     href: "/dashboard",
-    cta: "View Progress",
+    cta: "See My Progress",
   },
 ];
 
 export default function HomePage() {
+  const { t } = useLanguage();
+
   return (
-    <div className="space-y-12">
-      <section className="rounded-3xl border border-emerald-900/60 bg-gradient-to-br from-emerald-950/80 via-[#0d1612] to-[#090d0b] p-8 md:p-12">
-        <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-          <Bot className="h-3.5 w-3.5" />
-          Powered by Agentic AI + Supabase
+    <div className="space-y-10">
+      <section className="relative overflow-hidden rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-amber-50 p-7 shadow-sm md:p-12">
+        <div className="inline-flex items-center gap-2 rounded-full border border-amber-300/80 bg-amber-100/90 px-3.5 py-1 text-xs font-bold text-amber-900">
+          <CheckCircle2 className="h-3.5 w-3.5 text-emerald-700" />
+          100% Free • Simple 3-Step Career Guide
         </div>
 
-        <h1 className="mt-4 max-w-3xl text-3xl font-bold tracking-tight text-white md:text-5xl">
-          Find your optimal career path—and connect with people who walked it before you.
+        <h1 className="mt-5 max-w-3xl text-3xl font-extrabold tracking-tight text-slate-900 md:text-5xl">
+          Confused about what career to choose next? Let&apos;s figure it out together.
         </h1>
 
-        <p className="mt-4 max-w-2xl text-base text-slate-300 md:text-lg">
-          YOUTHO helps students analyze their background, discover high-fit careers, match with peers sharing similar
-          aspirations, find successful LinkedIn professionals to learn from, and manage their certificates in one
-          place.
+        <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 md:text-lg">
+          Answer a few easy questions about what you study and enjoy. YOUTHO shows you the best career paths for you,
+          free courses to get started, and real people on LinkedIn and mentoring platforms you can talk to.
         </p>
 
         <div className="mt-8 flex flex-wrap gap-4">
           <Link
             href="/assessment"
-            className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400"
+            className="inline-flex items-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-lime-400 px-7 py-3.5 text-base font-bold text-slate-950 shadow-md transition hover:from-emerald-400 hover:to-amber-300"
           >
-            Take Career Assessment
-            <ArrowRight className="h-4 w-4" />
+            {t.startCta}
+            <ArrowRight className="h-5 w-5" />
           </Link>
           <Link
             href="/network"
-            className="inline-flex items-center gap-2 rounded-xl border border-emerald-700/70 bg-emerald-950/40 px-5 py-3 text-sm font-semibold text-emerald-200 transition hover:bg-emerald-900/40"
+            className="inline-flex items-center gap-2 rounded-2xl border border-emerald-300 bg-white px-6 py-3.5 text-base font-semibold text-emerald-900 shadow-sm transition hover:bg-amber-50"
           >
-            Find Peers & Mentors
+            Explore Mentors & Peers
           </Link>
         </div>
       </section>
 
+      <section className="space-y-4">
+        <h2 className="text-xl font-bold text-slate-900">How it works in 3 simple steps</h2>
+        <div className="grid gap-5 md:grid-cols-3">
+          {SIMPLE_STEPS.map(({ step, title, description, href, cta, badge, icon: Icon }) => (
+            <div
+              key={step}
+              className="flex flex-col justify-between rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-emerald-400 hover:shadow-md"
+            >
+              <div>
+                <div className="flex items-center justify-between">
+                  <span className={`rounded-full px-3 py-1 text-xs font-bold ${badge}`}>{step}</span>
+                  <Icon className="h-5 w-5 text-emerald-600" />
+                </div>
+                <h3 className="mt-4 text-lg font-bold text-slate-900">{title}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">{description}</p>
+              </div>
+              <Link
+                href={href}
+                className="mt-5 inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 hover:text-emerald-600"
+              >
+                {cta}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
+          ))}
+        </div>
+      </section>
+
       <section className="grid gap-5 md:grid-cols-2">
-        {FEATURES.map(({ icon: Icon, title, description, href, cta }) => (
+        {QUICK_TOOLS.map(({ icon: Icon, title, description, href, cta }) => (
           <div
             key={title}
-            className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-[#101714] p-6 transition hover:border-emerald-700/70"
+            className="flex items-start gap-4 rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm"
           >
-            <div>
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-                <Icon className="h-5 w-5" />
-              </div>
-              <h2 className="mt-4 text-xl font-semibold text-white">{title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-400">{description}</p>
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+              <Icon className="h-5 w-5" />
             </div>
-            <Link
-              href={href}
-              className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-400 hover:text-emerald-300"
-            >
-              {cta}
-              <ArrowRight className="h-4 w-4" />
-            </Link>
+            <div>
+              <h3 className="text-lg font-bold text-slate-900">{title}</h3>
+              <p className="mt-1 text-sm text-slate-600">{description}</p>
+              <Link
+                href={href}
+                className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-emerald-700 hover:text-emerald-600"
+              >
+                {cta}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </div>
           </div>
         ))}
       </section>

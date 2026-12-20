@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
 import { Navbar } from "@/components/Navbar";
+import { LanguageProvider } from "@/lib/language";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "YOUTHO — AI Career Assessment & Student Networking",
+  title: "YOUTHO — Friendly AI Career Guide & Mentor Finder",
   description:
-    "Discover your optimal career path with Agentic AI, connect with similar peers and LinkedIn mentors, and organize your personal document bank.",
+    "Find your best career path in 3 simple steps, learn from real professionals on LinkedIn & other platforms, and track your growth.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#090d0b] text-slate-100 antialiased">
-        <Navbar />
-        <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+      <body className="min-h-screen bg-[#f8fcf8] text-slate-900 antialiased">
+        <LanguageProvider>
+          <Navbar />
+          <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+        </LanguageProvider>
       </body>
     </html>
   );

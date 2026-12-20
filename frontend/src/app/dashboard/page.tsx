@@ -81,71 +81,75 @@ export default function DashboardPage() {
 
   const completedCount = tasks.filter((t) => t.completed).length;
   const roadmapPct = tasks.length > 0 ? Math.round((completedCount / tasks.length) * 100) : 0;
-  const successScore =
-    (hasAssessment ? 25 : 0) + docCount * 10 + completedCount * 15 + connectionCount * 10;
+  const successScore = (hasAssessment ? 25 : 0) + docCount * 10 + completedCount * 15 + connectionCount * 10;
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="flex items-center gap-2 text-2xl font-bold text-white md:text-3xl">
-          <LayoutDashboard className="h-7 w-7 text-emerald-400" />
+        <h1 className="flex items-center gap-2.5 text-2xl font-bold text-slate-900 md:text-3xl">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100 text-amber-800">
+            <LayoutDashboard className="h-6 w-6" />
+          </span>
           Progress & Success-o-meter
         </h1>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1.5 text-sm text-slate-600">
           Track your active career roadmap, uploaded credentials, and peer connections.
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-emerald-800/60 bg-emerald-950/30 p-5">
-          <div className="flex items-center justify-between text-emerald-300">
-            <span className="text-xs font-medium uppercase">Success-o-meter</span>
-            <Award className="h-5 w-5" />
+        <div className="rounded-2xl border border-amber-300 bg-gradient-to-br from-amber-100 via-yellow-50 to-emerald-50 p-5 shadow-sm">
+          <div className="flex items-center justify-between text-amber-900">
+            <span className="text-xs font-bold uppercase">Success-o-meter</span>
+            <Award className="h-5 w-5 text-emerald-700" />
           </div>
-          <div className="mt-2 text-3xl font-bold text-white">{successScore} pts</div>
-          <p className="mt-1 text-xs text-slate-400">Assessment + Docs + Milestones + Peers</p>
+          <div className="mt-2 text-3xl font-extrabold text-slate-900">{successScore} pts</div>
+          <p className="mt-1 text-xs text-slate-600">Assessment + Docs + Milestones + Peers</p>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-[#101714] p-5">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-medium uppercase">Roadmap Completion</span>
-            <CheckSquare className="h-5 w-5 text-emerald-400" />
+        <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500">
+            <span className="text-xs font-bold uppercase">Roadmap Completion</span>
+            <CheckSquare className="h-5 w-5 text-emerald-600" />
           </div>
-          <div className="mt-2 text-3xl font-bold text-white">{roadmapPct}%</div>
-          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-            <div className="h-full bg-emerald-500 transition-all" style={{ width: `${roadmapPct}%` }} />
+          <div className="mt-2 text-3xl font-extrabold text-slate-900">{roadmapPct}%</div>
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-emerald-100">
+            <div
+              className="h-full bg-gradient-to-r from-emerald-500 to-amber-400 transition-all"
+              style={{ width: `${roadmapPct}%` }}
+            />
           </div>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-[#101714] p-5">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-medium uppercase">Document Bank</span>
-            <FileText className="h-5 w-5 text-emerald-400" />
+        <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500">
+            <span className="text-xs font-bold uppercase">Document Bank</span>
+            <FileText className="h-5 w-5 text-emerald-600" />
           </div>
-          <div className="mt-2 text-3xl font-bold text-white">{docCount}</div>
-          <Link href="/documents" className="mt-1 inline-block text-xs text-emerald-400 hover:underline">
+          <div className="mt-2 text-3xl font-extrabold text-slate-900">{docCount}</div>
+          <Link href="/documents" className="mt-1 inline-block text-xs font-semibold text-emerald-700 hover:underline">
             Upload certificates →
           </Link>
         </div>
 
-        <div className="rounded-2xl border border-slate-800 bg-[#101714] p-5">
-          <div className="flex items-center justify-between text-slate-400">
-            <span className="text-xs font-medium uppercase">Peer Connections</span>
-            <Users className="h-5 w-5 text-emerald-400" />
+        <div className="rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
+          <div className="flex items-center justify-between text-slate-500">
+            <span className="text-xs font-bold uppercase">Peer Connections</span>
+            <Users className="h-5 w-5 text-emerald-600" />
           </div>
-          <div className="mt-2 text-3xl font-bold text-white">{connectionCount}</div>
-          <Link href="/network" className="mt-1 inline-block text-xs text-emerald-400 hover:underline">
+          <div className="mt-2 text-3xl font-extrabold text-slate-900">{connectionCount}</div>
+          <Link href="/network" className="mt-1 inline-block text-xs font-semibold text-emerald-700 hover:underline">
             Find similar peers →
           </Link>
         </div>
       </div>
 
-      <div className="rounded-2xl border border-slate-800 bg-[#101714] p-6">
-        <h2 className="text-lg font-semibold text-white">Your Career Roadmap Checklist</h2>
+      <div className="rounded-2xl border border-emerald-200 bg-white p-6 shadow-sm">
+        <h2 className="text-lg font-bold text-slate-900">Your Career Roadmap Checklist</h2>
         {tasks.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-slate-800 p-6 text-sm text-slate-400">
+          <div className="mt-4 rounded-xl border border-dashed border-emerald-300 bg-emerald-50/40 p-6 text-sm text-slate-600">
             No roadmap adopted yet.{" "}
-            <Link href="/assessment" className="font-semibold text-emerald-400 hover:underline">
+            <Link href="/assessment" className="font-bold text-emerald-700 hover:underline">
               Run your AI Career Assessment
             </Link>{" "}
             and click <strong>Adopt This Roadmap</strong> on your top match!
@@ -157,19 +161,19 @@ export default function DashboardPage() {
                 key={task.id}
                 type="button"
                 onClick={() => toggleTask(task)}
-                className="flex w-full items-center justify-between rounded-xl border border-slate-800 bg-slate-950/70 px-4 py-3 text-left transition hover:border-emerald-700"
+                className="flex w-full items-center justify-between rounded-xl border border-emerald-100 bg-emerald-50/30 px-4 py-3 text-left transition hover:border-emerald-300 hover:bg-amber-50/40"
               >
                 <div className="flex items-center gap-3">
                   {task.completed ? (
-                    <CheckSquare className="h-5 w-5 shrink-0 text-emerald-400" />
+                    <CheckSquare className="h-5 w-5 shrink-0 text-emerald-600" />
                   ) : (
-                    <Square className="h-5 w-5 shrink-0 text-slate-500" />
+                    <Square className="h-5 w-5 shrink-0 text-slate-400" />
                   )}
                   <div>
-                    <div className={`text-sm font-medium ${task.completed ? "text-slate-500 line-through" : "text-white"}`}>
+                    <div className={`text-sm font-semibold ${task.completed ? "text-slate-400 line-through" : "text-slate-900"}`}>
                       {task.title}
                     </div>
-                    <div className="text-[11px] text-emerald-400/80">
+                    <div className="text-[11px] font-medium text-emerald-700">
                       {task.career_title} · {task.category}
                     </div>
                   </div>
