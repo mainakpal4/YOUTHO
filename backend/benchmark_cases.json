@@ -1,0 +1,452 @@
+[
+  {
+    "id": "case-01",
+    "expected_career": "AI / Machine Learning Engineer",
+    "acceptable_careers": ["AI / Machine Learning Engineer", "Data & Product Analytics"],
+    "profile": {
+      "full_name": "Rohan",
+      "education": "B.Tech CSE 3rd Year",
+      "field_of_study": "Computer Science",
+      "skills": ["Python", "PyTorch", "Pandas", "ML"],
+      "interests": ["AI & Smart Tools", "Research"],
+      "experience_level": "Intermediate",
+      "work_preference": "Building helpful products",
+      "goals": "Want to build LLM and machine learning models in production."
+    }
+  },
+  {
+    "id": "case-02",
+    "expected_career": "AI / Machine Learning Engineer",
+    "acceptable_careers": ["AI / Machine Learning Engineer"],
+    "profile": {
+      "full_name": "Diya",
+      "education": "B.Sc Mathematics & Computing",
+      "field_of_study": "Mathematics",
+      "skills": ["Python", "Statistics", "TensorFlow", "GenAI"],
+      "interests": ["Artificial Intelligence", "Automation"],
+      "experience_level": "Beginner",
+      "work_preference": "Hybrid",
+      "goals": "Work on generative AI agents and deep learning."
+    }
+  },
+  {
+    "id": "case-03",
+    "expected_career": "Full-Stack Software Engineer",
+    "acceptable_careers": ["Full-Stack Software Engineer"],
+    "profile": {
+      "full_name": "Arjun",
+      "education": "BCA 2nd Year",
+      "field_of_study": "Computer Applications",
+      "skills": ["HTML", "CSS", "JS", "React.js", "NodeJS"],
+      "interests": ["Building Apps & Websites"],
+      "experience_level": "Intermediate",
+      "work_preference": "Remote",
+      "goals": "Build modern web applications end-to-end with Next.js."
+    }
+  },
+  {
+    "id": "case-04",
+    "expected_career": "Full-Stack Software Engineer",
+    "acceptable_careers": ["Full-Stack Software Engineer", "Cloud & DevOps Engineer"],
+    "profile": {
+      "full_name": "Ishaan",
+      "education": "B.Tech ECE 4th Year",
+      "field_of_study": "Electronics",
+      "skills": ["JavaScript", "TypeScript", "SQL", "Git"],
+      "interests": ["Websites", "Software"],
+      "experience_level": "Beginner",
+      "work_preference": "Office",
+      "goals": "Switch from electronics to full-stack web engineering."
+    }
+  },
+  {
+    "id": "case-05",
+    "expected_career": "Data & Product Analytics",
+    "acceptable_careers": ["Data & Product Analytics", "Financial & Business Analyst"],
+    "profile": {
+      "full_name": "Priya",
+      "education": "B.Com Final Year",
+      "field_of_study": "Commerce",
+      "skills": ["MS Excel", "SQL", "Power BI"],
+      "interests": ["Data & Numbers", "Business"],
+      "experience_level": "Beginner",
+      "work_preference": "Hybrid",
+      "goals": "Become a data analyst using SQL and dashboards."
+    }
+  },
+  {
+    "id": "case-06",
+    "expected_career": "Data & Product Analytics",
+    "acceptable_careers": ["Data & Product Analytics"],
+    "profile": {
+      "full_name": "Sneha",
+      "education": "B.Sc Statistics",
+      "field_of_study": "Statistics",
+      "skills": ["Pandas", "SQL", "Tableau", "Statistics"],
+      "interests": ["Analytics", "Charts", "Insights"],
+      "experience_level": "Intermediate",
+      "work_preference": "Hybrid",
+      "goals": "Analyze user behavior and product metrics."
+    }
+  },
+  {
+    "id": "case-07",
+    "expected_career": "UI/UX & Product Design",
+    "acceptable_careers": ["UI/UX & Product Design"],
+    "profile": {
+      "full_name": "Ananya",
+      "education": "B.Des 2nd Year",
+      "field_of_study": "Design",
+      "skills": ["Figma", "Wireframing", "Prototyping"],
+      "interests": ["UI/UX Design", "Creative", "Apps"],
+      "experience_level": "Intermediate",
+      "work_preference": "Remote",
+      "goals": "Design intuitive mobile apps and user interfaces."
+    }
+  },
+  {
+    "id": "case-08",
+    "expected_career": "UI/UX & Product Design",
+    "acceptable_careers": ["UI/UX & Product Design", "Full-Stack Software Engineer"],
+    "profile": {
+      "full_name": "Riya",
+      "education": "BA Visual Arts",
+      "field_of_study": "Fine Arts",
+      "skills": ["Figma / Design", "Photoshop", "HTML & CSS"],
+      "interests": ["Design", "Visual", "Screens"],
+      "experience_level": "Beginner",
+      "work_preference": "Hybrid",
+      "goals": "Work as a product designer creating clean app layouts."
+    }
+  },
+  {
+    "id": "case-09",
+    "expected_career": "Product Management",
+    "acceptable_careers": ["Product Management", "Data & Product Analytics"],
+    "profile": {
+      "full_name": "Meera",
+      "education": "BBA Final Year",
+      "field_of_study": "Business Administration",
+      "skills": ["Product", "Strategy", "Communication", "Leadership"],
+      "interests": ["Business & Startups", "Products"],
+      "experience_level": "Beginner",
+      "work_preference": "Office",
+      "goals": "Work with engineers and designers to define product roadmaps."
+    }
+  },
+  {
+    "id": "case-10",
+    "expected_career": "Product Management",
+    "acceptable_careers": ["Product Management"],
+    "profile": {
+      "full_name": "Karan",
+      "education": "MBA 1st Year",
+      "field_of_study": "Management",
+      "skills": ["Roadmapping", "Management", "Analytics", "Figma"],
+      "interests": ["Startups", "Strategy", "Leadership"],
+      "experience_level": "Intermediate",
+      "work_preference": "Hybrid",
+      "goals": "Transition into associate product manager roles."
+    }
+  },
+  {
+    "id": "case-11",
+    "expected_career": "Cloud & DevOps Engineer",
+    "acceptable_careers": ["Cloud & DevOps Engineer"],
+    "profile": {
+      "full_name": "Vikram",
+      "education": "B.Tech IT 4th Year",
+      "field_of_study": "Information Technology",
+      "skills": ["Linux", "AWS", "Docker", "Bash"],
+      "interests": ["Cloud", "Servers", "Automation"],
+      "experience_level": "Intermediate",
+      "work_preference": "Remote",
+      "goals": "Manage cloud infrastructure and CI/CD pipelines."
+    }
+  },
+  {
+    "id": "case-12",
+    "expected_career": "Cloud & DevOps Engineer",
+    "acceptable_careers": ["Cloud & DevOps Engineer", "Cybersecurity Analyst"],
+    "profile": {
+      "full_name": "Nikhil",
+      "education": "Diploma in Computer Engineering",
+      "field_of_study": "Computer Engineering",
+      "skills": ["Azure", "Kubernetes", "Terraform", "Linux"],
+      "interests": ["Infrastructure", "Systems"],
+      "experience_level": "Intermediate",
+      "work_preference": "Hybrid",
+      "goals": "Deploy scalable cloud apps and automate servers."
+    }
+  },
+  {
+    "id": "case-13",
+    "expected_career": "Cybersecurity Analyst",
+    "acceptable_careers": ["Cybersecurity Analyst", "Cloud & DevOps Engineer"],
+    "profile": {
+      "full_name": "Aakash",
+      "education": "B.Tech CSE 3rd Year",
+      "field_of_study": "Cyber Security",
+      "skills": ["Ethical Hacking", "Wireshark", "Kali", "Networking"],
+      "interests": ["Security", "Privacy", "Networks"],
+      "experience_level": "Intermediate",
+      "work_preference": "Office",
+      "goals": "Find vulnerabilities and protect web systems as a SOC or security analyst."
+    }
+  },
+  {
+    "id": "case-14",
+    "expected_career": "Cybersecurity Analyst",
+    "acceptable_careers": ["Cybersecurity Analyst"],
+    "profile": {
+      "full_name": "Tanvi",
+      "education": "B.Sc Computer Science",
+      "field_of_study": "Computer Science",
+      "skills": ["Cybersecurity", "Linux", "Networking", "Security"],
+      "interests": ["Defense", "Hacking", "Security"],
+      "experience_level": "Beginner",
+      "work_preference": "Hybrid",
+      "goals": "Start a career in penetration testing and infosec."
+    }
+  },
+  {
+    "id": "case-15",
+    "expected_career": "Digital Marketing & Growth Specialist",
+    "acceptable_careers": ["Digital Marketing & Growth Specialist"],
+    "profile": {
+      "full_name": "Aditi",
+      "education": "BA Mass Communication",
+      "field_of_study": "Media & Communication",
+      "skills": ["SEO", "Social Media", "Canva", "Copywriting"],
+      "interests": ["Marketing & Content", "Brands", "Growth"],
+      "experience_level": "Beginner",
+      "work_preference": "Remote",
+      "goals": "Grow online brands using social media and SEO campaigns."
+    }
+  },
+  {
+    "id": "case-16",
+    "expected_career": "Digital Marketing & Growth Specialist",
+    "acceptable_careers": ["Digital Marketing & Growth Specialist", "Content & Technical Writer"],
+    "profile": {
+      "full_name": "Rahul",
+      "education": "BBA Marketing",
+      "field_of_study": "Marketing",
+      "skills": ["Digital Marketing", "Marketing", "Content", "Excel"],
+      "interests": ["Advertising", "Social", "Growth"],
+      "experience_level": "Intermediate",
+      "work_preference": "Hybrid",
+      "goals": "Run performance marketing and growth campaigns."
+    }
+  },
+  {
+    "id": "case-17",
+    "expected_career": "Financial & Business Analyst",
+    "acceptable_careers": ["Financial & Business Analyst", "Data & Product Analytics"],
+    "profile": {
+      "full_name": "Saurav",
+      "education": "B.Com Honours",
+      "field_of_study": "Accounting & Finance",
+      "skills": ["Accounting", "Tally", "MS Excel", "Valuation"],
+      "interests": ["Finance", "Investing", "Markets"],
+      "experience_level": "Beginner",
+      "work_preference": "Office",
+      "goals": "Build financial models and work in corporate finance or banking."
+    }
+  },
+  {
+    "id": "case-18",
+    "expected_career": "Financial & Business Analyst",
+    "acceptable_careers": ["Financial & Business Analyst"],
+    "profile": {
+      "full_name": "Neha",
+      "education": "BA Economics",
+      "field_of_study": "Economics",
+      "skills": ["Financial", "Economics", "Excel", "Statistics"],
+      "interests": ["Banking", "Markets", "Finance"],
+      "experience_level": "Intermediate",
+      "work_preference": "Hybrid",
+      "goals": "Become a financial analyst evaluating companies."
+    }
+  },
+  {
+    "id": "case-19",
+    "expected_career": "Embedded Systems & IoT Engineer",
+    "acceptable_careers": ["Embedded Systems & IoT Engineer"],
+    "profile": {
+      "full_name": "Siddharth",
+      "education": "B.Tech ECE 3rd Year",
+      "field_of_study": "Electronics & Communication",
+      "skills": ["C", "C++", "Arduino", "PCB"],
+      "interests": ["Hardware", "Robotics", "IoT"],
+      "experience_level": "Intermediate",
+      "work_preference": "Office",
+      "goals": "Design microcontroller and IoT sensor products."
+    }
+  },
+  {
+    "id": "case-20",
+    "expected_career": "Embedded Systems & IoT Engineer",
+    "acceptable_careers": ["Embedded Systems & IoT Engineer"],
+    "profile": {
+      "full_name": "Pooja",
+      "education": "B.E. EEE Final Year",
+      "field_of_study": "Electrical & Electronics",
+      "skills": ["Embedded", "Microcontroller", "Robotics", "Electronics"],
+      "interests": ["Devices", "Machines", "Hardware"],
+      "experience_level": "Beginner",
+      "work_preference": "Office",
+      "goals": "Work on embedded firmware and smart devices."
+    }
+  },
+  {
+    "id": "case-21",
+    "expected_career": "Content & Technical Writer",
+    "acceptable_careers": ["Content & Technical Writer", "Digital Marketing & Growth Specialist"],
+    "profile": {
+      "full_name": "Shreya",
+      "education": "BA English Literature",
+      "field_of_study": "English",
+      "skills": ["Writing", "Editing", "Blogging", "Documentation"],
+      "interests": ["Storytelling", "Books", "Explaining"],
+      "experience_level": "Beginner",
+      "work_preference": "Remote",
+      "goals": "Write clear product guides, blogs, and documentation."
+    }
+  },
+  {
+    "id": "case-22",
+    "expected_career": "Content & Technical Writer",
+    "acceptable_careers": ["Content & Technical Writer"],
+    "profile": {
+      "full_name": "Dev",
+      "education": "B.Sc IT Graduate",
+      "field_of_study": "Information Technology",
+      "skills": ["Technical Writing", "Documentation", "Writing", "Markdown"],
+      "interests": ["Writing", "Explaining", "Content"],
+      "experience_level": "Intermediate",
+      "work_preference": "Remote",
+      "goals": "Become a technical writer creating developer documentation."
+    }
+  },
+  {
+    "id": "case-23",
+    "expected_career": "EdTech & Career Educator",
+    "acceptable_careers": ["EdTech & Career Educator"],
+    "profile": {
+      "full_name": "Ritika",
+      "education": "B.Ed & B.Sc Graduate",
+      "field_of_study": "Education",
+      "skills": ["Teaching", "Mentoring", "Presentation", "Curriculum"],
+      "interests": ["Teaching & Mentoring", "Students", "Education"],
+      "experience_level": "Intermediate",
+      "work_preference": "Hybrid",
+      "goals": "Create online courses and mentor school and college students."
+    }
+  },
+  {
+    "id": "case-24",
+    "expected_career": "EdTech & Career Educator",
+    "acceptable_careers": ["EdTech & Career Educator", "Content & Technical Writer"],
+    "profile": {
+      "full_name": "Manish",
+      "education": "M.Sc Physics",
+      "field_of_study": "Science",
+      "skills": ["Communication", "Teaching", "Curriculum", "Mentoring"],
+      "interests": ["Helping", "Training", "Education"],
+      "experience_level": "Beginner",
+      "work_preference": "Remote",
+      "goals": "Teach science concepts online and design student quizzes."
+    }
+  },
+  {
+    "id": "case-25-hard",
+    "expected_career": "Financial & Business Analyst",
+    "acceptable_careers": ["Financial & Business Analyst", "Data & Product Analytics"],
+    "profile": {
+      "full_name": "Kunal",
+      "education": "12th Pass Commerce Student",
+      "field_of_study": "Commerce",
+      "skills": ["Tally", "Spreadsheets"],
+      "interests": ["Stock market", "Company profits"],
+      "experience_level": "Beginner",
+      "work_preference": "Office",
+      "goals": "Help businesses plan budgets, profit margins, and investments."
+    }
+  },
+  {
+    "id": "case-26-hard",
+    "expected_career": "UI/UX & Product Design",
+    "acceptable_careers": ["UI/UX & Product Design", "Digital Marketing & Growth Specialist"],
+    "profile": {
+      "full_name": "Tanya",
+      "education": "College 2nd Year",
+      "field_of_study": "General",
+      "skills": ["Drawing", "Sketching", "Canva"],
+      "interests": ["Making mobile apps look clean and easy to tap"],
+      "experience_level": "Beginner",
+      "work_preference": "Remote",
+      "goals": "Choose colors, buttons, and layouts for apps and websites."
+    }
+  },
+  {
+    "id": "case-27-hard",
+    "expected_career": "Cybersecurity Analyst",
+    "acceptable_careers": ["Cybersecurity Analyst", "Cloud & DevOps Engineer"],
+    "profile": {
+      "full_name": "Farhan",
+      "education": "B.Sc IT 2nd Year",
+      "field_of_study": "IT",
+      "skills": ["Networking", "Linux"],
+      "interests": ["Stopping online scams", "Protecting passwords and servers"],
+      "experience_level": "Beginner",
+      "work_preference": "Office",
+      "goals": "Defend company websites against cyber attacks and leaks."
+    }
+  },
+  {
+    "id": "case-28-hard",
+    "expected_career": "Embedded Systems & IoT Engineer",
+    "acceptable_careers": ["Embedded Systems & IoT Engineer"],
+    "profile": {
+      "full_name": "Harsh",
+      "education": "Polytechnic Diploma",
+      "field_of_study": "Electronics",
+      "skills": ["Circuit soldering", "Sensors"],
+      "interests": ["Smart home gadgets", "Drones"],
+      "experience_level": "Beginner",
+      "work_preference": "Office",
+      "goals": "Build smart automation hardware using chips and sensors."
+    }
+  },
+  {
+    "id": "case-29-hard",
+    "expected_career": "Digital Marketing & Growth Specialist",
+    "acceptable_careers": ["Digital Marketing & Growth Specialist", "Content & Technical Writer"],
+    "profile": {
+      "full_name": "Simran",
+      "education": "College 1st Year",
+      "field_of_study": "Arts",
+      "skills": ["Instagram reels", "Canva"],
+      "interests": ["Promoting small shops online", "Growing followers"],
+      "experience_level": "Beginner",
+      "work_preference": "Remote",
+      "goals": "Help brands get more customers through Instagram, Google ads, and search."
+    }
+  },
+  {
+    "id": "case-30-hard",
+    "expected_career": "EdTech & Career Educator",
+    "acceptable_careers": ["EdTech & Career Educator", "Content & Technical Writer"],
+    "profile": {
+      "full_name": "Ankit",
+      "education": "BA Graduate",
+      "field_of_study": "History",
+      "skills": ["Explaining tough topics simply", "Tutoring"],
+      "interests": ["Helping school kids pass exams", "Making video lessons"],
+      "experience_level": "Beginner",
+      "work_preference": "Hybrid",
+      "goals": "Become an online instructor and academic counselor."
+    }
+  }
+]

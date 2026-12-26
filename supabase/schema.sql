@@ -103,6 +103,28 @@ create table if not exists public.community_directory (
     linkedin_url text not null default ''
 );
 
+-- 7. Recommendation Accuracy Feedback (Online evaluation loop)
+create table if not exists public.recommendation_feedback (
+    id uuid primary key default gen_random_uuid(),
+    user_id uuid references auth.users(id) on delete set null,
+    selected_career text not null default '',
+    top_recommendations text[] not null default '{}',
+    rating integer not null check (rating in (-1, 1)),
+    chosen_rank integer not null default 0,
+    comment text not null default '',
+    created_at timestamptz not null default now()
+);
+
+alter table public.recommendation_feedback enable row level security;
+
+create policy "Users insert own or anonymous feedback"
+    on public.recommendation_feedback for insert
+    with check (auth.uid() = user_id or user_id is null);
+
+create policy "Users view own feedback"
+    on public.recommendation_feedback for select to authenticated
+    using (auth.uid() = user_id);
+
 -- Row-Level Security (RLS)
 alter table public.profiles enable row level security;
 alter table public.assessments enable row level security;

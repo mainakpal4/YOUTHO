@@ -110,3 +110,11 @@ class ChatRequest(BaseModel):
 class ChatResponse(BaseModel):
     reply: str
     ai_mode: Literal["gemini", "smart_fallback"]
+
+
+class FeedbackInput(BaseModel):
+    selected_career: str = ""
+    top_recommendations: list[str] = Field(default_factory=list)
+    rating: Literal[1, -1]
+    chosen_rank: int = Field(default=0, ge=0, le=3)
+    comment: str = ""

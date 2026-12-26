@@ -14,107 +14,18 @@ from pydantic import BaseModel
 from models import (
     AssessmentInput,
     AssessmentResponse,
-    CareerRecommendation,
     ChatRequest,
     ChatResponse,
-    CourseSuggestion,
     MentorMatch,
     PeerMatch,
-    RoadmapStep,
 )
+from recommender import recommend_careers
 from supabase_service import fetch_community_members
-
-
-class _GeminiCareerPlan(BaseModel):
-    analysis_summary: str
-    recommendations: list[CareerRecommendation]
-
-
-class _GeminiOutreachDrafts(BaseModel):
-    messages: list[str]
 
 
 # Simple in-memory 24-hour cache so repeated queries don't burn Tavily credits
 _SEARCH_CACHE: dict[str, tuple[float, list[MentorMatch]]] = {}
 _CACHE_TTL_SECONDS = 60 * 60 * 24
-
-CURATED_CAREERS: list[dict[str, Any]] = [
-    {
-        "title": "AI / Machine Learning Engineer",
-        "keywords": {"python", "ai", "ml", "machine learning", "data", "math", "pytorch", "tensorflow", "llm", "backend"},
-        "summary": "Build smart apps, AI assistants, and prediction tools used in modern tech companies.",
-        "skill_gaps": ["Prompt & AI App Building", "Python APIs (FastAPI)", "Working with Vector Databases"],
-        "roadmap": [
-            ("Learn Python basics & build a small AI helper script", "skill", "Weeks 1-2"),
-            ("Create a real student-facing AI project and share it online", "project", "Weeks 3-5"),
-            ("Message 3 ML engineers for feedback on your project", "networking", "Weeks 6-8"),
-        ],
-        "courses": [
-            ("Intro to Machine Learning (Free)", "Kaggle Learn", "https://www.kaggle.com/learn/intro-to-machine-learning", "4 hrs • Bite-sized"),
-            ("CS50 AI with Python (Free Audit)", "Harvard / edX", "https://cs50.harvard.edu/ai/", "Self-paced"),
-        ],
-    },
-    {
-        "title": "Full-Stack Software Engineer",
-        "keywords": {"javascript", "typescript", "react", "next", "nextjs", "html", "css", "node", "web", "sql", "api", "coding"},
-        "summary": "Create complete websites and web apps from what users see on screen to the database behind it.",
-        "skill_gaps": ["React & Next.js Basics", "Databases & User Login", "Deploying Live Apps"],
-        "roadmap": [
-            ("Practice HTML, CSS, JavaScript, and React fundamentals", "skill", "Weeks 1-2"),
-            ("Build & host a clean portfolio web app with login", "project", "Weeks 3-5"),
-            ("Join a hackathon or pair up with a YOUTHO peer", "networking", "Weeks 6-8"),
-        ],
-        "courses": [
-            ("Responsive Web & JavaScript (Free)", "freeCodeCamp", "https://www.freecodecamp.org/learn/", "Bite-sized modules"),
-            ("Full Stack Open (Free)", "Univ. of Helsinki", "https://fullstackopen.com/en/", "Self-paced"),
-        ],
-    },
-    {
-        "title": "Data & Product Analytics",
-        "keywords": {"sql", "excel", "analytics", "tableau", "powerbi", "statistics", "pandas", "business", "finance", "commerce", "data"},
-        "summary": "Turn numbers and user behavior into clear charts and smart business decisions.",
-        "skill_gaps": ["SQL Queries", "Excel / Sheets Dashboards", "Explaining Insights Simply"],
-        "roadmap": [
-            ("Practice SQL queries and spreadsheet charts for 30 mins/day", "skill", "Weeks 1-2"),
-            ("Analyze a public dataset (e.g., IPL, Zomato, or jobs) and share a visual report", "project", "Weeks 3-5"),
-            ("Ask a working Data Analyst to review your report", "networking", "Weeks 6-8"),
-        ],
-        "courses": [
-            ("Pandas & Data Visualization (Free)", "Kaggle Learn", "https://www.kaggle.com/learn/pandas", "4 hrs • Bite-sized"),
-            ("SQLBolt Interactive Lessons (Free)", "SQLBolt", "https://sqlbolt.com/", "2 hrs • Interactive"),
-        ],
-    },
-    {
-        "title": "UI/UX & Product Design",
-        "keywords": {"figma", "design", "ui", "ux", "css", "frontend", "creative", "research", "prototype", "art"},
-        "summary": "Design friendly, easy-to-use mobile apps and websites that anyone can understand at a glance.",
-        "skill_gaps": ["Figma Components", "User Interviews", "Case Study Storytelling"],
-        "roadmap": [
-            ("Learn Figma layouts by copying 3 popular app screens", "skill", "Weeks 1-2"),
-            ("Redesign an everyday student app to make it simpler", "project", "Weeks 3-5"),
-            ("Request a 15-min portfolio review on ADPList or LinkedIn", "networking", "Weeks 6-8"),
-        ],
-        "courses": [
-            ("Figma for Beginners (Free)", "Figma Learn", "https://help.figma.com/hc/en-us/sections/4405269443991", "Bite-sized"),
-            ("Foundations of UX Design (Free Audit)", "Google / Coursera", "https://www.coursera.org/learn/foundations-user-experience-design", "Self-paced"),
-        ],
-    },
-    {
-        "title": "Product Management",
-        "keywords": {"product", "management", "strategy", "leadership", "communication", "marketing", "bba", "mba", "startup", "business"},
-        "summary": "Guide tech and design teams by understanding user problems and deciding what to build next.",
-        "skill_gaps": ["Writing Simple Feature Plans", "Basic Data Metrics", "User Research"],
-        "roadmap": [
-            ("Write 3 short breakdowns of apps you use and how to improve them", "project", "Weeks 1-3"),
-            ("Learn basic SQL and product funnel metrics", "skill", "Weeks 4-5"),
-            ("Team up with student developers to launch a small idea", "networking", "Weeks 6-8"),
-        ],
-        "courses": [
-            ("Digital Product Management (Free Audit)", "Univ. of Virginia / Coursera", "https://www.coursera.org/learn/uva-darden-digital-product-management", "Self-paced"),
-            ("SWAYAM / NPTEL Entrepreneurship (Free)", "SWAYAM India", "https://swayam.gov.in/", "Free certificate option"),
-        ],
-    },
-]
 
 
 def _get_gemini_client() -> genai.Client | None:
@@ -347,93 +258,32 @@ async def search_linkedin_mentors(
     return mentors, search_mode
 
 
-def _fallback_career_plan(payload: AssessmentInput) -> _GeminiCareerPlan:
-    student_tokens = _tokenize([payload.education, payload.field_of_study, payload.goals, *payload.skills, *payload.interests])
-    ranked: list[tuple[int, dict[str, Any]]] = []
-    for career in CURATED_CAREERS:
-        overlap = len(student_tokens.intersection(career["keywords"]))
-        score = min(96, 62 + overlap * 8)
-        ranked.append((score, career))
-    ranked.sort(key=lambda item: item[0], reverse=True)
-
-    recommendations = []
-    for score, career in ranked[:3]:
-        recommendations.append(
-            CareerRecommendation(
-                title=career["title"],
-                match_score=score,
-                summary=career["summary"],
-                why_it_fits=(
-                    f"Fits your {payload.education} background"
-                    + (f" and strengths in {', '.join(payload.skills[:3])}" if payload.skills else "")
-                    + "."
-                ),
-                skill_gaps=career["skill_gaps"],
-                roadmap_steps=[
-                    RoadmapStep(title=step[0], category=step[1], timeframe=step[2])
-                    for step in career["roadmap"]
-                ],
-                recommended_courses=[
-                    CourseSuggestion(title=c[0], platform=c[1], url=c[2], duration=c[3])
-                    for c in career["courses"]
-                ],
-                linkedin_search_query=f'{career["title"]} {payload.field_of_study or payload.education}'.strip(),
-            )
-        )
-
-    return _GeminiCareerPlan(
-        analysis_summary=(
-            f"Based on your {payload.education} background and "
-            f"{len(payload.uploaded_certificates)} saved document(s), your strongest match is {recommendations[0].title}."
-        ),
-        recommendations=recommendations,
-    )
+class _GeminiOutreachDrafts(BaseModel):
+    messages: list[str]
 
 
 async def run_career_agent(payload: AssessmentInput) -> AssessmentResponse:
     """
-    Execute the multi-step Career & Networking guide:
-    1. Analyze student profile in their preferred language (Gemini or Smart Fallback)
+    Execute the multi-step Hybrid Recommendation & Networking pipeline:
+    1. Score careers via weighted taxonomy + Gemini embeddings + grounded LLM reranking
     2. Match similar student peers from YOUTHO community
     3. Search public LinkedIn, Topmate & ADPList mentors with similar starting backgrounds
     4. Draft friendly outreach messages for each mentor
     """
     agent_steps = ["Checked your education, skills, interests, and saved documents."]
     client = _get_gemini_client()
-    ai_mode: str = "smart_fallback"
     target_lang = payload.language or "English"
 
-    if client is not None:
-        try:
-            prompt = (
-                "You are YOUTHO, a warm, encouraging career guide for everyday students and job seekers.\n"
-                "Use simple, jargon-free, friendly language that anyone can understand.\n"
-                f"IMPORTANT: Write all descriptive text (analysis_summary, summary, why_it_fits, skill_gaps, "
-                f"roadmap_steps titles, and course titles) in {target_lang}, while keeping JSON property names in English.\n"
-                "Recommend the top 3 best career paths with realistic 8-week bite-sized steps and 2 real free courses "
-                "(e.g., from freeCodeCamp, Kaggle, Coursera Audit, SWAYAM/NPTEL, Figma Learn, or YouTube) per career.\n\n"
-                f"Student Profile JSON:\n{json.dumps(payload.model_dump(), indent=2)}"
-            )
-            response = client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=_GeminiCareerPlan,
-                    temperature=0.4,
-                ),
-            )
-            plan = _GeminiCareerPlan.model_validate_json(response.text)
-            ai_mode = "gemini_agentic"
-            agent_steps.append(f"Created your top 3 career matches, free courses, and roadmaps in {target_lang}.")
-        except Exception:
-            plan = _fallback_career_plan(payload)
-            agent_steps.append("Matched your top 3 career paths and free learning resources.")
-    else:
-        plan = _fallback_career_plan(payload)
-        agent_steps.append("Matched your top 3 career paths and free learning resources.")
+    analysis_summary, recommendations, ai_mode, semantic_used = recommend_careers(
+        payload, client=client, use_llm_rerank=True
+    )
+    if semantic_used:
+        agent_steps.append("Computed semantic skill & goal similarity against 12 career paths.")
+    agent_steps.append(
+        f"Ranked your top 3 best-fit careers, free courses, and roadmaps in {target_lang}."
+    )
 
-    top_career = plan.recommendations[0].title if plan.recommendations else "Software Engineering"
+    top_career = recommendations[0].title if recommendations else "Full-Stack Software Engineer"
 
     peers = match_similar_peers(
         education=payload.education,
@@ -476,9 +326,9 @@ async def run_career_agent(payload: AssessmentInput) -> AssessmentResponse:
             pass
 
     return AssessmentResponse(
-        analysis_summary=plan.analysis_summary,
+        analysis_summary=analysis_summary,
         agent_steps=agent_steps,
-        recommendations=plan.recommendations,
+        recommendations=recommendations,
         mentors=mentors,
         peers=peers,
         ai_mode="gemini_agentic" if ai_mode == "gemini_agentic" else "smart_fallback",
@@ -502,6 +352,37 @@ async def run_career_chat(req: ChatRequest) -> ChatResponse:
             resp = client.models.generate_content(model="gemini-2.5-flash", contents=prompt)
             if resp.text:
                 return ChatResponse(reply=resp.text.strip(), ai_mode="gemini")
+        except Exception:
+            pass
+
+    groq_key = os.getenv("GROQ_API_KEY", "").strip()
+    if groq_key:
+        try:
+            history_msgs = [{"role": m.role, "content": m.content} for m in req.history[-6:]]
+            async with httpx.AsyncClient(timeout=15.0) as http:
+                groq_resp = await http.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
+                    json={
+                        "model": "llama-3.3-70b-versatile",
+                        "temperature": 0.5,
+                        "messages": [
+                            {
+                                "role": "system",
+                                "content": (
+                                    f"You are YOUTHO, a friendly plain-speaking career guide. Always respond in {target_lang}. "
+                                    f"Student Context: {req.student_context or 'Not yet assessed.'}"
+                                ),
+                            },
+                            *history_msgs,
+                            {"role": "user", "content": req.message},
+                        ],
+                    },
+                )
+                groq_resp.raise_for_status()
+                reply_text = groq_resp.json()["choices"][0]["message"]["content"].strip()
+                if reply_text:
+                    return ChatResponse(reply=reply_text, ai_mode="gemini")
         except Exception:
             pass
 

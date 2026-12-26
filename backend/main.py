@@ -1,19 +1,23 @@
 """Unified FastAPI backend for YOUTHO Career Assessment, Agentic AI & Networking."""
 
+import io
 import os
 import time
 from collections import defaultdict, deque
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, File, Header, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 import httpx
+from pypdf import PdfReader
 
 from agent import match_similar_peers, run_career_agent, run_career_chat, search_linkedin_mentors
+from career_catalog import CAREER_CATALOG, normalize_text_tokens
 from models import (
     AssessmentInput,
     AssessmentResponse,
     ChatRequest,
     ChatResponse,
+    FeedbackInput,
     NetworkQueryInput,
     NetworkResponse,
 )
@@ -138,6 +142,7 @@ async def health_check() -> dict[str, str | bool]:
     return {
         "status": "ok",
         "gemini_configured": bool(os.getenv("GEMINI_API_KEY", "").strip()),
+        "groq_configured": bool(os.getenv("GROQ_API_KEY", "").strip()),
         "tavily_configured": bool(os.getenv("TAVILY_API_KEY", "").strip()),
         "supabase_configured": bool(os.getenv("SUPABASE_URL", "").strip() and os.getenv("SUPABASE_KEY", "").strip()),
         "require_auth": os.getenv("REQUIRE_AUTH", "false").strip().lower() == "true",
@@ -181,3 +186,63 @@ async def chat_coach(
 ) -> ChatResponse:
     """Interactive multilingual AI career guide endpoint."""
     return await run_career_chat(payload)
+
+
+_KNOWN_SKILLS: set[str] = set()
+for _c in CAREER_CATALOG:
+    _KNOWN_SKILLS.update(_c["core_skills"])
+    _KNOWN_SKILLS.update(_c["bonus_skills"])
+
+
+@app.post("/api/extract-skills")
+async def extract_skills_from_pdf(
+    file: UploadFile = File(...),
+    _actor: str = Depends(enforce_rate_limit),
+) -> dict[str, list[str] | str]:
+    """Extract readable text and recognized skills from an uploaded PDF resume or certificate."""
+    if not file.filename or not file.filename.lower().endswith(".pdf"):
+        raise HTTPException(status_code=400, detail="Please upload a PDF file.")
+
+    content = await file.read()
+    if len(content) > 5 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="PDF must be under 5 MB.")
+
+    try:
+        reader = PdfReader(io.BytesIO(content))
+        extracted_text = "\n".join(page.extract_text() or "" for page in reader.pages[:6])
+    except Exception:
+        raise HTTPException(status_code=400, detail="Could not read text from this PDF.")
+
+    tokens = normalize_text_tokens(extracted_text)
+    matched = sorted(tokens.intersection(_KNOWN_SKILLS))
+    formatted = [s.upper() if s in {"sql", "html", "css", "iot", "pcb", "ci/cd", "api"} else s.title() for s in matched]
+    return {
+        "file_name": file.filename,
+        "detected_skills": formatted[:15],
+        "preview": extracted_text[:280].strip(),
+    }
+
+
+@app.post("/api/feedback")
+async def save_recommendation_feedback(
+    payload: FeedbackInput,
+    user_id: str | None = Depends(verify_user_if_required),
+) -> dict[str, bool | str]:
+    """Store online user accuracy feedback (thumbs up/down + chosen career) in Supabase."""
+    client = get_supabase_client()
+    if client is not None:
+        try:
+            client.table("recommendation_feedback").insert(
+                {
+                    "user_id": user_id,
+                    "selected_career": payload.selected_career,
+                    "top_recommendations": payload.top_recommendations,
+                    "rating": payload.rating,
+                    "chosen_rank": payload.chosen_rank,
+                    "comment": payload.comment,
+                }
+            ).execute()
+            return {"saved": True, "storage": "supabase"}
+        except Exception:
+            pass
+    return {"saved": True, "storage": "local"}

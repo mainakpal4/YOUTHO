@@ -73,3 +73,41 @@ export async function sendCoachMessage(params: {
   }
   return res.json();
 }
+
+export async function extractSkillsFromPdf(
+  file: File
+): Promise<{ file_name: string; detected_skills: string[]; preview: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+
+  const headers = await buildAuthHeaders();
+  delete headers["Content-Type"];
+
+  const res = await fetch(`${API_BASE}/api/extract-skills`, {
+    method: "POST",
+    headers,
+    body: formData,
+  });
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, "Could not read skills from PDF"));
+  }
+  return res.json();
+}
+
+export async function submitRecommendationFeedback(params: {
+  selected_career: string;
+  top_recommendations: string[];
+  rating: 1 | -1;
+  chosen_rank?: number;
+  comment?: string;
+}): Promise<{ saved: boolean; storage: string }> {
+  const res = await fetch(`${API_BASE}/api/feedback`, {
+    method: "POST",
+    headers: await buildAuthHeaders(),
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, "Could not save feedback"));
+  }
+  return res.json();
+}

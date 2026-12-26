@@ -12,9 +12,12 @@ import {
   Loader2,
   Plus,
   Sparkles,
+  ThumbsDown,
+  ThumbsUp,
+  UploadCloud,
   Users,
 } from "lucide-react";
-import { runCareerAssessment } from "@/lib/api";
+import { extractSkillsFromPdf, runCareerAssessment, submitRecommendationFeedback } from "@/lib/api";
 import { useLanguage } from "@/lib/language";
 import { getSupabase } from "@/lib/supabase";
 import { AssessmentResponse, CareerRecommendation, DocumentItem, RoadmapTaskItem } from "@/lib/types";
@@ -72,6 +75,8 @@ export default function AssessmentPage() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AssessmentResponse | null>(null);
   const [adoptedCareer, setAdoptedCareer] = useState<string | null>(null);
+  const [pdfStatus, setPdfStatus] = useState<string | null>(null);
+  const [feedbackGiven, setFeedbackGiven] = useState<1 | -1 | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("youtho_latest_assessment");
@@ -122,6 +127,40 @@ export default function AssessmentPage() {
     if (!cleaned) return;
     if (!list.includes(cleaned)) setter([...list, cleaned]);
     clear();
+  }
+
+  async function handlePdfUpload(file: File | undefined) {
+    if (!file) return;
+    setPdfStatus("Reading skills from PDF...");
+    try {
+      const data = await extractSkillsFromPdf(file);
+      if (data.detected_skills.length > 0) {
+        const merged = Array.from(new Set([...selectedSkills, ...data.detected_skills]));
+        setSelectedSkills(merged);
+        setPdfStatus(`Added ${data.detected_skills.length} skill(s) from ${data.file_name}`);
+      } else {
+        setPdfStatus(`Read ${data.file_name}, no new keywords matched—tap skills below.`);
+      }
+    } catch (err) {
+      setPdfStatus(err instanceof Error ? err.message : "Could not read PDF.");
+    }
+  }
+
+  async function handleFeedback(rating: 1 | -1) {
+    if (!result) return;
+    setFeedbackGiven(rating);
+    try {
+      await submitRecommendationFeedback({
+        selected_career: adoptedCareer || result.recommendations[0]?.title || "",
+        top_recommendations: result.recommendations.map((r) => r.title),
+        rating,
+        chosen_rank: adoptedCareer
+          ? result.recommendations.findIndex((r) => r.title === adoptedCareer) + 1
+          : 1,
+      });
+    } catch {
+      // keep UI responsive even offline
+    }
   }
 
   async function handleAnalyze(e: FormEvent) {
@@ -336,6 +375,21 @@ export default function AssessmentPage() {
               <label className="mb-2 block text-xs font-bold uppercase tracking-wide text-slate-600">
                 Skills you have (or started learning)
               </label>
+              <div className="mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-emerald-100 bg-emerald-50/50 px-3.5 py-2.5">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 shadow-sm ring-1 ring-emerald-200 hover:bg-amber-50">
+                  <UploadCloud className="h-3.5 w-3.5" />
+                  Auto-fill from Resume / Certificate PDF
+                  <input
+                    type="file"
+                    accept=".pdf"
+                    className="hidden"
+                    onChange={(e) => handlePdfUpload(e.target.files?.[0])}
+                  />
+                </label>
+                <span className="text-xs text-slate-600">
+                  {pdfStatus || "Optional: upload a PDF to detect your skills automatically."}
+                </span>
+              </div>
               <div className="flex flex-wrap gap-2">
                 {[...new Set([...PRESET_SKILLS, ...selectedSkills])].map((skill) => {
                   const active = selectedSkills.includes(skill);
@@ -629,6 +683,40 @@ export default function AssessmentPage() {
               See Who to Connect With
               <ArrowRight className="h-4 w-4" />
             </Link>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 px-5 py-3.5">
+            <span className="text-xs font-semibold text-amber-950">
+              {feedbackGiven === null
+                ? "Were these career recommendations accurate for you?"
+                : "Thanks! Your feedback helps YOUTHO measure and improve career match accuracy."}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleFeedback(1)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                  feedbackGiven === 1
+                    ? "bg-emerald-500 text-slate-950"
+                    : "border border-emerald-300 bg-white text-emerald-800 hover:bg-emerald-50"
+                }`}
+              >
+                <ThumbsUp className="h-3.5 w-3.5" />
+                Accurate
+              </button>
+              <button
+                type="button"
+                onClick={() => handleFeedback(-1)}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold transition ${
+                  feedbackGiven === -1
+                    ? "bg-amber-400 text-slate-950"
+                    : "border border-amber-300 bg-white text-amber-900 hover:bg-amber-100"
+                }`}
+              >
+                <ThumbsDown className="h-3.5 w-3.5" />
+                Needs Improvement
+              </button>
+            </div>
           </div>
         </div>
       )}
