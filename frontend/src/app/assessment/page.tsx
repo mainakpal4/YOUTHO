@@ -6,21 +6,33 @@ import {
   ArrowLeft,
   ArrowRight,
   BookOpen,
+  Briefcase,
+  Check,
   CheckCircle2,
   Compass,
+  Copy,
   ExternalLink,
+  FileCheck,
   Loader2,
+  Mail,
   Plus,
   Sparkles,
   ThumbsDown,
   ThumbsUp,
   UploadCloud,
   Users,
+  Zap,
 } from "lucide-react";
-import { extractSkillsFromPdf, runCareerAssessment, submitRecommendationFeedback } from "@/lib/api";
+import { extractSkillsFromPdf, runAgentActions, runCareerAssessment, submitRecommendationFeedback } from "@/lib/api";
 import { useLanguage } from "@/lib/language";
 import { getSupabase } from "@/lib/supabase";
-import { AssessmentResponse, CareerRecommendation, DocumentItem, RoadmapTaskItem } from "@/lib/types";
+import {
+  AgentExecuteResponse,
+  AssessmentResponse,
+  CareerRecommendation,
+  DocumentItem,
+  RoadmapTaskItem,
+} from "@/lib/types";
 
 const PRESET_SKILLS = [
   "Python",
@@ -77,6 +89,9 @@ export default function AssessmentPage() {
   const [adoptedCareer, setAdoptedCareer] = useState<string | null>(null);
   const [pdfStatus, setPdfStatus] = useState<string | null>(null);
   const [feedbackGiven, setFeedbackGiven] = useState<1 | -1 | null>(null);
+  const [agentLoadingCareer, setAgentLoadingCareer] = useState<string | null>(null);
+  const [agentResult, setAgentResult] = useState<AgentExecuteResponse | null>(null);
+  const [copiedAsset, setCopiedAsset] = useState<"bullets" | "email" | null>(null);
 
   useEffect(() => {
     const saved = localStorage.getItem("youtho_latest_assessment");
@@ -161,6 +176,43 @@ export default function AssessmentPage() {
     } catch {
       // keep UI responsive even offline
     }
+  }
+
+  async function handleRunActionAgent(career: CareerRecommendation) {
+    setAgentLoadingCareer(career.title);
+    try {
+      const resp = await runAgentActions({
+        full_name: fullName.trim() || "Friend",
+        education,
+        skills: selectedSkills,
+        uploaded_certificates: certNames,
+        target_career: career.title,
+        skill_gaps: career.skill_gaps,
+        language: language.aiName,
+        save_to_progress: true,
+      });
+      setAgentResult(resp);
+      setAdoptedCareer(career.title);
+
+      const tasksForProgress: RoadmapTaskItem[] = resp.dated_tasks.map((t, idx) => ({
+        id: `${Date.now()}-agent-${idx}`,
+        career_title: career.title,
+        title: t.title,
+        category: t.category,
+        completed: false,
+      }));
+      localStorage.setItem("youtho_roadmap_tasks", JSON.stringify(tasksForProgress));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not run AI action plan.");
+    } finally {
+      setAgentLoadingCareer(null);
+    }
+  }
+
+  function copyAsset(kind: "bullets" | "email", text: string) {
+    navigator.clipboard.writeText(text);
+    setCopiedAsset(kind);
+    setTimeout(() => setCopiedAsset(null), 1500);
   }
 
   async function handleAnalyze(e: FormEvent) {
@@ -651,16 +703,146 @@ export default function AssessmentPage() {
                   )}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => adoptRoadmap(rec)}
-                  className="mt-5 w-full rounded-xl border border-emerald-300 bg-emerald-50 py-2.5 text-xs font-bold text-emerald-900 transition hover:bg-gradient-to-r hover:from-emerald-500 hover:to-lime-400 hover:text-slate-950"
-                >
-                  {adoptedCareer === rec.title ? "Saved to My Progress ✓" : "Save This Plan to My Progress"}
-                </button>
+                <div className="mt-5 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => handleRunActionAgent(rec)}
+                    disabled={agentLoadingCareer === rec.title}
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-lime-400 py-2.5 text-xs font-bold text-slate-950 shadow-sm hover:from-emerald-400 hover:to-amber-300 disabled:opacity-50"
+                  >
+                    {agentLoadingCareer === rec.title ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Zap className="h-3.5 w-3.5" />
+                    )}
+                    {agentLoadingCareer === rec.title
+                      ? "Agent Running Tools..."
+                      : "Execute AI Action Kit (Jobs, Dates & Resume)"}
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => adoptRoadmap(rec)}
+                    className="w-full rounded-xl border border-emerald-300 bg-emerald-50 py-2 text-xs font-bold text-emerald-900 transition hover:bg-emerald-100"
+                  >
+                    {adoptedCareer === rec.title ? "Saved to My Progress ✓" : "Save Plan Only"}
+                  </button>
+                </div>
               </div>
             ))}
           </div>
+
+          {agentResult && (
+            <div className="space-y-5 rounded-3xl border-2 border-emerald-300 bg-white p-6 shadow-md">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-emerald-800">
+                  <Zap className="h-5 w-5 text-amber-500" />
+                  <h3 className="text-lg font-bold text-slate-900">Your Autonomous AI Action Kit</h3>
+                </div>
+                <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
+                  {agentResult.tasks_saved_to_db ? "Saved to Supabase Progress ✓" : "Synced to My Progress ✓"}
+                </span>
+              </div>
+
+              <p className="text-sm text-slate-700">{agentResult.summary}</p>
+
+              <div className="flex flex-wrap gap-2">
+                {agentResult.agent_trace.map((step) => (
+                  <span
+                    key={step}
+                    className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/70 px-2.5 py-1 text-[11px] font-medium text-emerald-900"
+                  >
+                    <CheckCircle2 className="h-3 w-3 text-emerald-600" />
+                    {step}
+                  </span>
+                ))}
+              </div>
+
+              <div className="grid gap-5 md:grid-cols-2">
+                <div className="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-4">
+                  <div className="mb-3 flex items-center gap-2 text-sm font-bold text-slate-900">
+                    <Briefcase className="h-4 w-4 text-emerald-700" />
+                    Live Open Jobs & Internships ({agentResult.opportunities.length})
+                  </div>
+                  <ul className="space-y-2">
+                    {agentResult.opportunities.map((opp, i) => (
+                      <li key={`${opp.url}-${i}`}>
+                        <a
+                          href={opp.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center justify-between rounded-xl border border-emerald-200 bg-white px-3.5 py-2.5 text-xs hover:border-emerald-400"
+                        >
+                          <div>
+                            <div className="font-bold text-slate-900">{opp.title}</div>
+                            <div className="text-[11px] text-slate-500">
+                              {opp.company} • {opp.location} ({opp.source})
+                            </div>
+                          </div>
+                          <ExternalLink className="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                        <FileCheck className="h-4 w-4 text-emerald-700" />
+                        Tailored Resume Bullets
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => copyAsset("bullets", agentResult.resume_bullets.map((b) => `• ${b}`).join("\n"))}
+                        className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline"
+                      >
+                        {copiedAsset === "bullets" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                        {copiedAsset === "bullets" ? "Copied" : "Copy"}
+                      </button>
+                    </div>
+                    <ul className="list-disc space-y-1.5 pl-4 text-xs text-slate-700">
+                      {agentResult.resume_bullets.map((b, i) => (
+                        <li key={i}>{b}</li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-4">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="flex items-center gap-1.5 text-sm font-bold text-slate-900">
+                        <Mail className="h-4 w-4 text-emerald-700" />
+                        Ready-to-Send Outreach Email
+                      </span>
+                      <div className="flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyAsset("email", `Subject: ${agentResult.cold_email_subject}\n\n${agentResult.cold_email_body}`)
+                          }
+                          className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline"
+                        >
+                          {copiedAsset === "email" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
+                          {copiedAsset === "email" ? "Copied" : "Copy"}
+                        </button>
+                        <a
+                          href={`mailto:?subject=${encodeURIComponent(agentResult.cold_email_subject)}&body=${encodeURIComponent(agentResult.cold_email_body)}`}
+                          className="inline-flex items-center gap-1 rounded-lg bg-amber-200 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300"
+                        >
+                          Open Email App
+                        </a>
+                      </div>
+                    </div>
+                    <div className="text-[11px] font-semibold text-slate-600">
+                      Subject: {agentResult.cold_email_subject}
+                    </div>
+                    <p className="mt-1.5 whitespace-pre-wrap text-xs text-slate-700">{agentResult.cold_email_body}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-emerald-200 bg-white p-5 shadow-sm">
             <div className="flex items-center gap-3">

@@ -1,5 +1,5 @@
 import { getSupabase } from "./supabase";
-import { AssessmentInput, AssessmentResponse, MentorMatch, PeerMatch } from "./types";
+import { AgentExecuteResponse, AssessmentInput, AssessmentResponse, MentorMatch, PeerMatch } from "./types";
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
@@ -108,6 +108,27 @@ export async function submitRecommendationFeedback(params: {
   });
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, "Could not save feedback"));
+  }
+  return res.json();
+}
+
+export async function runAgentActions(params: {
+  full_name: string;
+  education: string;
+  skills: string[];
+  uploaded_certificates: string[];
+  target_career: string;
+  skill_gaps: string[];
+  language?: string;
+  save_to_progress?: boolean;
+}): Promise<AgentExecuteResponse> {
+  const res = await fetch(`${API_BASE}/api/agent/execute`, {
+    method: "POST",
+    headers: await buildAuthHeaders(),
+    body: JSON.stringify(params),
+  });
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, "Could not run AI action plan"));
   }
   return res.json();
 }

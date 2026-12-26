@@ -118,3 +118,40 @@ class FeedbackInput(BaseModel):
     rating: Literal[1, -1]
     chosen_rank: int = Field(default=0, ge=0, le=3)
     comment: str = ""
+
+
+class AgentExecuteInput(BaseModel):
+    full_name: str = "Student"
+    education: str = ""
+    skills: list[str] = Field(default_factory=list)
+    uploaded_certificates: list[str] = Field(default_factory=list)
+    target_career: str
+    skill_gaps: list[str] = Field(default_factory=list)
+    language: str = "English"
+    save_to_progress: bool = True
+
+
+class OpportunityItem(BaseModel):
+    title: str
+    company: str
+    location: str
+    url: str
+    source: str
+
+
+class DatedTaskItem(BaseModel):
+    title: str
+    category: str
+    due_date: str
+
+
+class AgentExecuteResponse(BaseModel):
+    summary: str
+    agent_trace: list[str]
+    opportunities: list[OpportunityItem]
+    dated_tasks: list[DatedTaskItem]
+    tasks_saved_to_db: bool
+    resume_bullets: list[str]
+    cold_email_subject: str
+    cold_email_body: str
+    ai_mode: Literal["groq_tool_agent", "smart_fallback"]

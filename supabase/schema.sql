@@ -117,10 +117,12 @@ create table if not exists public.recommendation_feedback (
 
 alter table public.recommendation_feedback enable row level security;
 
+drop policy if exists "Users insert own or anonymous feedback" on public.recommendation_feedback;
 create policy "Users insert own or anonymous feedback"
     on public.recommendation_feedback for insert
     with check (auth.uid() = user_id or user_id is null);
 
+drop policy if exists "Users view own feedback" on public.recommendation_feedback;
 create policy "Users view own feedback"
     on public.recommendation_feedback for select to authenticated
     using (auth.uid() = user_id);
@@ -134,40 +136,50 @@ alter table public.connections enable row level security;
 alter table public.community_directory enable row level security;
 
 -- Profiles: authenticated users can read all profiles (for networking) and edit their own
+drop policy if exists "Profiles readable by authenticated users" on public.profiles;
 create policy "Profiles readable by authenticated users"
     on public.profiles for select to authenticated using (true);
+drop policy if exists "Users update own profile" on public.profiles;
 create policy "Users update own profile"
     on public.profiles for update to authenticated using (auth.uid() = id);
+drop policy if exists "Users insert own profile" on public.profiles;
 create policy "Users insert own profile"
     on public.profiles for insert to authenticated with check (auth.uid() = id);
 
 -- Assessments: private to owner
+drop policy if exists "Users manage own assessments" on public.assessments;
 create policy "Users manage own assessments"
     on public.assessments for all to authenticated
     using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Roadmap Tasks: private to owner
+drop policy if exists "Users manage own roadmap tasks" on public.roadmap_tasks;
 create policy "Users manage own roadmap tasks"
     on public.roadmap_tasks for all to authenticated
     using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Documents: private to owner
+drop policy if exists "Users manage own documents" on public.documents;
 create policy "Users manage own documents"
     on public.documents for all to authenticated
     using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
 -- Connections: visible and editable by requester or recipient
+drop policy if exists "Users view own connections" on public.connections;
 create policy "Users view own connections"
     on public.connections for select to authenticated
     using (auth.uid() = requester_id or auth.uid() = recipient_id);
+drop policy if exists "Users create connection requests" on public.connections;
 create policy "Users create connection requests"
     on public.connections for insert to authenticated
     with check (auth.uid() = requester_id);
+drop policy if exists "Recipients update connection status" on public.connections;
 create policy "Recipients update connection status"
     on public.connections for update to authenticated
     using (auth.uid() = recipient_id or auth.uid() = requester_id);
 
 -- Community Directory: readable by anyone (including demo/preview mode)
+drop policy if exists "Community directory readable" on public.community_directory;
 create policy "Community directory readable"
     on public.community_directory for select using (true);
 
@@ -176,28 +188,42 @@ insert into storage.buckets (id, name, public)
 values ('documents', 'documents', false)
 on conflict (id) do nothing;
 
+drop policy if exists "Users upload own documents" on storage.objects;
 create policy "Users upload own documents"
     on storage.objects for insert to authenticated
     with check (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
 
+drop policy if exists "Users view own documents" on storage.objects;
 create policy "Users view own documents"
     on storage.objects for select to authenticated
     using (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
 
+drop policy if exists "Users delete own documents" on storage.objects;
 create policy "Users delete own documents"
     on storage.objects for delete to authenticated
     using (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
 
--- Seed starter peers & mentors so discovery works immediately
-insert into public.community_directory
-    (full_name, member_type, starting_background, role_title, company_or_college, skills, target_career, bio, linkedin_url)
-values
-    ('Aarav Sharma', 'mentor', 'B.Tech CSE from Tier-2 College', 'Machine Learning Engineer', 'Swiggy', ARRAY['Python', 'PyTorch', 'FastAPI', 'SQL', 'MLOps'], 'AI / Machine Learning Engineer', 'Started with Python mini-projects in 2nd year, built open-source Kaggle notebooks, and transitioned into production ML.', 'https://www.linkedin.com/search/results/people/?keywords=Machine+Learning+Engineer+Python'),
-    ('Priya Nair', 'mentor', 'B.Com + Self-taught Analytics', 'Senior Product Analyst', 'Razorpay', ARRAY['SQL', 'Python', 'Tableau', 'Product Metrics', 'A/B Testing'], 'Data & Product Analytics', 'Pivoted from commerce into data analytics through portfolio case studies and mentored 20+ students.', 'https://www.linkedin.com/search/results/people/?keywords=Product+Analyst+SQL+Python'),
-    ('Rohan Kulkarni', 'mentor', 'BCA Graduate, Web Freelancer', 'Full-Stack Software Engineer', 'Atlassian', ARRAY['TypeScript', 'React', 'Next.js', 'Node.js', 'PostgreSQL'], 'Full-Stack Software Engineer', 'Built campus tools in React and landed remote internships before joining a global product team.', 'https://www.linkedin.com/search/results/people/?keywords=Full+Stack+Engineer+React+Nextjs'),
-    ('Ananya Verma', 'mentor', 'B.Des & Frontend Intern', 'Product Designer (UI/UX)', 'CRED', ARRAY['Figma', 'Design Systems', 'User Research', 'Prototyping', 'HTML/CSS'], 'UI/UX & Product Design', 'Turned hackathon prototypes into a case-study portfolio and now mentors aspiring student designers.', 'https://www.linkedin.com/search/results/people/?keywords=Product+Designer+UI+UX+Figma'),
-    ('Kabir Mehta', 'peer', 'B.Tech 3rd Year IT', 'Student & Hackathon Builder', 'NIT Surat', ARRAY['Python', 'React', 'FastAPI', 'Supabase'], 'AI / Machine Learning Engineer', 'Building AI study tools and looking for teammates for weekend hackathons and ML paper reading.', ''),
-    ('Sneha Das', 'peer', 'B.Sc Data Science 2nd Year', 'Student & Kaggle Competitor', 'IIT Madras BS', ARRAY['Python', 'Pandas', 'SQL', 'Statistics'], 'Data & Product Analytics', 'Practicing SQL + analytics case studies weekly and seeking accountability partners.', ''),
-    ('Ishaan Roy', 'peer', 'B.Tech ECE 4th Year', 'Student & Web Developer', 'Jadavpur University', ARRAY['JavaScript', 'Next.js', 'Tailwind CSS', 'PostgreSQL'], 'Full-Stack Software Engineer', 'Transitioning from electronics to full-stack web apps and preparing for product-company interviews.', ''),
-    ('Meera Joshi', 'peer', 'BBA Final Year', 'Aspiring Product Manager', 'Symbiosis Pune', ARRAY['Product Strategy', 'Figma', 'SQL', 'User Interviews'], 'Product Management', 'Documenting product teardowns and looking to connect with engineering & design peers.', '')
-on conflict do nothing;
+-- Seed starter peers & mentors once so discovery works immediately
+do $$
+begin
+    if not exists (select 1 from public.community_directory limit 1) then
+        insert into public.community_directory
+            (full_name, member_type, starting_background, role_title, company_or_college, skills, target_career, bio, linkedin_url)
+        values
+            ('Aarav Sharma', 'mentor', 'B.Tech CSE from Tier-2 College', 'Machine Learning Engineer', 'Swiggy', ARRAY['Python', 'PyTorch', 'FastAPI', 'SQL', 'MLOps'], 'AI / Machine Learning Engineer', 'Started with Python mini-projects in 2nd year, built open-source Kaggle notebooks, and transitioned into production ML.', 'https://www.linkedin.com/search/results/people/?keywords=Machine+Learning+Engineer+Python'),
+            ('Priya Nair', 'mentor', 'B.Com + Self-taught Analytics', 'Senior Product Analyst', 'Razorpay', ARRAY['SQL', 'Python', 'Tableau', 'Product Metrics', 'A/B Testing'], 'Data & Product Analytics', 'Pivoted from commerce into data analytics through portfolio case studies and mentored 20+ students.', 'https://www.linkedin.com/search/results/people/?keywords=Product+Analyst+SQL+Python'),
+            ('Rohan Kulkarni', 'mentor', 'BCA Graduate, Web Freelancer', 'Full-Stack Software Engineer', 'Atlassian', ARRAY['TypeScript', 'React', 'Next.js', 'Node.js', 'PostgreSQL'], 'Full-Stack Software Engineer', 'Built campus tools in React and landed remote internships before joining a global product team.', 'https://www.linkedin.com/search/results/people/?keywords=Full+Stack+Engineer+React+Nextjs'),
+            ('Ananya Verma', 'mentor', 'B.Des & Frontend Intern', 'Product Designer (UI/UX)', 'CRED', ARRAY['Figma', 'Design Systems', 'User Research', 'Prototyping', 'HTML/CSS'], 'UI/UX & Product Design', 'Turned hackathon prototypes into a case-study portfolio and now mentors aspiring student designers.', 'https://www.linkedin.com/search/results/people/?keywords=Product+Designer+UI+UX+Figma'),
+            ('Kabir Mehta', 'peer', 'B.Tech 3rd Year IT', 'Student & Hackathon Builder', 'NIT Surat', ARRAY['Python', 'React', 'FastAPI', 'Supabase'], 'AI / Machine Learning Engineer', 'Building AI study tools and looking for teammates for weekend hackathons and ML paper reading.', ''),
+            ('Sneha Das', 'peer', 'B.Sc Data Science 2nd Year', 'Student & Kaggle Competitor', 'IIT Madras BS', ARRAY['Python', 'Pandas', 'SQL', 'Statistics'], 'Data & Product Analytics', 'Practicing SQL + analytics case studies weekly and seeking accountability partners.', ''),
+            ('Ishaan Roy', 'peer', 'B.Tech ECE 4th Year', 'Student & Web Developer', 'Jadavpur University', ARRAY['JavaScript', 'Next.js', 'Tailwind CSS', 'PostgreSQL'], 'Full-Stack Software Engineer', 'Transitioning from electronics to full-stack web apps and preparing for product-company interviews.', ''),
+            ('Meera Joshi', 'peer', 'BBA Final Year', 'Aspiring Product Manager', 'Symbiosis Pune', ARRAY['Product Strategy', 'Figma', 'SQL', 'User Interviews'], 'Product Management', 'Documenting product teardowns and looking to connect with engineering & design peers.', '');
+    end if;
+end $$;
+
+-- Explicit grants for Supabase API roles (Publishable/anon, authenticated, and secret/service_role)
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.community_directory to anon, authenticated, service_role;
+grant all on public.profiles, public.assessments, public.roadmap_tasks, public.documents, public.connections, public.recommendation_feedback to authenticated, service_role;
+grant insert on public.recommendation_feedback to anon;
+notify pgrst, 'reload schema';

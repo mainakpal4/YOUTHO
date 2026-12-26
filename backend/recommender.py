@@ -306,15 +306,17 @@ def recommend_careers(
                 "https://api.groq.com/openai/v1/chat/completions",
                 headers={"Authorization": f"Bearer {groq_key}", "Content-Type": "application/json"},
                 json={
-                    "model": "llama-3.3-70b-versatile",
+                    "model": "openai/gpt-oss-120b",
                     "temperature": 0.2,
                     "response_format": {"type": "json_object"},
                     "messages": [
                         {
                             "role": "system",
                             "content": (
-                                "Return JSON with keys: analysis_summary (string) and picks (array of 3 objects with "
-                                "title, match_score, summary, why_it_fits, skill_gaps, roadmap_steps[{title,category,timeframe}]). "
+                                "Return valid JSON ONLY with keys: analysis_summary (string) and picks (array of 3 objects with "
+                                "title, match_score (int), summary, why_it_fits, skill_gaps (list of strings), "
+                                "roadmap_steps (list of {title, category, timeframe} where category is one of "
+                                "'skill', 'project', 'networking', 'certification')). "
                                 f"Pick only exact title values from candidates. Write text values in {target_lang}."
                             ),
                         },

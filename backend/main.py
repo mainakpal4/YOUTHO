@@ -10,9 +10,12 @@ from fastapi.middleware.cors import CORSMiddleware
 import httpx
 from pypdf import PdfReader
 
+from action_agent import run_action_agent
 from agent import match_similar_peers, run_career_agent, run_career_chat, search_linkedin_mentors
 from career_catalog import CAREER_CATALOG, normalize_text_tokens
 from models import (
+    AgentExecuteInput,
+    AgentExecuteResponse,
     AssessmentInput,
     AssessmentResponse,
     ChatRequest,
@@ -246,3 +249,13 @@ async def save_recommendation_feedback(
         except Exception:
             pass
     return {"saved": True, "storage": "local"}
+
+
+@app.post("/api/agent/execute", response_model=AgentExecuteResponse)
+async def execute_career_actions(
+    payload: AgentExecuteInput,
+    _actor: str = Depends(enforce_rate_limit),
+    user_id: str | None = Depends(verify_user_if_required),
+) -> AgentExecuteResponse:
+    """Run autonomous Agentic AI actions: fetch live jobs, build dated roadmap, and draft resume/email assets."""
+    return await run_action_agent(payload, user_id=user_id)

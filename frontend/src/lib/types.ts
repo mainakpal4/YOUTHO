@@ -90,3 +90,29 @@ export interface RoadmapTaskItem {
   category: string;
   completed: boolean;
 }
+
+export interface OpportunityItem {
+  title: string;
+  company: string;
+  location: string;
+  url: string;
+  source: string;
+}
+
+export interface DatedTaskItem {
+  title: string;
+  category: string;
+  due_date: string;
+}
+
+export interface AgentExecuteResponse {
+  summary: string;
+  agent_trace: string[];
+  opportunities: OpportunityItem[];
+  dated_tasks: DatedTaskItem[];
+  tasks_saved_to_db: boolean;
+  resume_bullets: string[];
+  cold_email_subject: string;
+  cold_email_body: string;
+  ai_mode: "groq_tool_agent" | "smart_fallback";
+}
